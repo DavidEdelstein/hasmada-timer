@@ -1,0 +1,2741 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FDFBF7" id="meta-theme-color" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Hasmada Timer" />
+  <title>Hasmada Timer — B'retzifus Torah Focus</title>
+  <style>
+    :root {
+      --bg: #E2D9C8;
+      --surface: #FDFBF7;
+      --surface-elevated: #EFE8DA;
+      --border: #C6B7A0;
+      --text: #1E293B;
+      --text-muted: #475569;
+      --accent: #7D5E38;
+      --accent-hover: #64492A;
+      --accent-soft: rgba(125, 94, 56, 0.14);
+      --accent-navy: #2B4162;
+      --accent-navy-soft: rgba(43, 65, 98, 0.10);
+      --success: #2E5E4E;
+      --success-soft: rgba(46, 94, 78, 0.12);
+      --warning: #9A4407;
+      --warning-soft: rgba(154, 68, 7, 0.13);
+      --danger: #991B1B;
+      --danger-soft: rgba(153, 27, 27, 0.11);
+      --shelf-wood: #B8936A;
+      --shelf-wood-dark: #8C6742;
+      --ring-track: #DDD2C0;
+      --shadow: 0 8px 24px rgba(30, 41, 59, 0.12);
+      --radius: 16px;
+    }
+
+    [data-theme="night"] {
+      --bg: #0F172A;
+      --surface: #243247;
+      --surface-elevated: #2E3E57;
+      --border: #475569;
+      --text: #E2E8F0;
+      --text-muted: #B0C0D4;
+      --accent: #93C5FD;
+      --accent-hover: #60A5FA;
+      --accent-soft: rgba(147, 197, 253, 0.14);
+      --accent-navy: #A5B4FC;
+      --accent-navy-soft: rgba(165, 180, 252, 0.14);
+      --success: #6EE7B7;
+      --success-soft: rgba(110, 231, 183, 0.12);
+      --warning: #FCD34D;
+      --warning-soft: rgba(252, 211, 77, 0.12);
+      --danger: #FCA5A5;
+      --danger-soft: rgba(252, 165, 165, 0.12);
+      --shelf-wood: #6E4F32;
+      --shelf-wood-dark: #4A331F;
+      --brass: #C9A45C;
+      --brass-soft: rgba(201, 164, 92, 0.16);
+      --ring-track: #3B4C66;
+      --shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
+    }
+
+    [data-theme="night"] #stat-rank-badge,
+    [data-theme="night"] .keepsake-card.unlocked strong {
+      color: var(--brass) !important;
+    }
+
+    [data-theme="night"] .keepsake-card.unlocked {
+      border-left-color: var(--brass);
+    }
+
+    [data-theme="night"] .tier-pill.completed {
+      background: var(--brass-soft);
+      color: var(--brass);
+    }
+
+    [data-theme="night"] .sefer-spine.tier-gold {
+      border-color: rgba(201, 164, 92, 0.55);
+    }
+
+    [data-theme="night"] .sefer-spine.tier-gold .sefer-band {
+      background: rgba(201, 164, 92, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent-navy-soft);
+      color: var(--accent-navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Banners & Notices */
+    .banner {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      animation: fadeSlideIn 0.25s ease;
+    }
+
+    .banner-warning {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border: 1px solid rgba(180, 83, 9, 0.25);
+    }
+
+    .banner-reset {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid rgba(155, 44, 44, 0.22);
+    }
+
+    .banner-success {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid rgba(47, 111, 78, 0.25);
+    }
+
+    .banner-close {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      padding: 2px;
+      opacity: 0.8;
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    /* Timer Section */
+    .timer-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      text-align: center;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .pill.active {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+
+    .pill.wakelock-on {
+      background: var(--success-soft);
+      border-color: transparent;
+      color: var(--success);
+    }
+
+    .timer-ring-wrap {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .timer-track {
+      fill: none;
+      stroke: var(--ring-track);
+      stroke-width: 8;
+    }
+
+    .timer-progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.35s linear;
+    }
+
+    .timer-center {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .timer-display {
+      font-size: 3rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+
+    .timer-sub {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Presets & Custom Input */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .preset-btn {
+      padding: 10px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    .preset-btn.selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    [data-theme="night"] .preset-btn.selected {
+      color: #0F172A;
+    }
+
+    .preset-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .custom-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .custom-input-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 0.9375rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input:focus {
+      border-color: var(--accent);
+    }
+
+    .input:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .custom-unit {
+      position: absolute;
+      right: 12px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .input-error {
+      font-size: 0.75rem;
+      color: var(--danger);
+      text-align: left;
+      width: 100%;
+      margin-top: -10px;
+    }
+
+    /* Primary & Secondary Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s, opacity 0.2s;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 1rem;
+    }
+
+    [data-theme="night"] .btn-primary {
+      color: #0F172A;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-elevated);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    .btn-danger-outline {
+      background: transparent;
+      border-color: var(--danger);
+      color: var(--danger);
+      width: 100%;
+    }
+
+    .btn-danger-outline:hover {
+      background: var(--danger-soft);
+    }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .strict-note {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px 12px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-box.stat-time {
+      border-top-color: var(--success);
+    }
+
+    .stat-box.stat-time .stat-value {
+      color: var(--success);
+    }
+
+    .stat-box.stat-streak {
+      border-top-color: var(--accent-navy);
+    }
+
+    .stat-box.stat-streak .stat-value {
+      color: var(--accent-navy);
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .stat-sub {
+      font-size: 0.6875rem;
+      color: var(--text-muted);
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    /* Section Headers */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .section-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .seg-toggle {
+      display: inline-flex;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    [data-theme="night"] .seg-btn.active {
+      color: #0F172A;
+    }
+
+    /* Virtual Bookshelf */
+    .bookshelf-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 264px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .shelf-row {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .shelf-books {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      min-height: 68px;
+      padding: 0 8px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+
+    .shelf-plank {
+      height: 10px;
+      background: linear-gradient(180deg, var(--shelf-wood) 0%, var(--shelf-wood-dark) 100%);
+      border-radius: 4px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.12);
+      transition: background 0.25s ease;
+    }
+
+    .bookshelf-container[data-finish="oak"] .shelf-plank {
+      background: linear-gradient(180deg, #8B5A2B 0%, #5C3A1B 100%);
+    }
+
+    .bookshelf-container[data-finish="walnut"] .shelf-plank {
+      background: linear-gradient(180deg, #5A3E2B 0%, #3A2618 100%);
+      border-bottom: 2px solid #C5A059;
+    }
+
+    .bookshelf-container[data-finish="stone"] .shelf-plank {
+      background: linear-gradient(180deg, #D6CFC2 0%, #ADA493 100%);
+    }
+
+    .sefer-spine.tier-gold .sefer-band {
+      background: rgba(253, 224, 71, 0.72);
+      height: 3px;
+    }
+
+    .shelf-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .finish-select {
+      font-size: 0.75rem;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      outline: none;
+    }
+
+    .keepsake-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+    }
+
+    .keepsake-card.unlocked {
+      border-left: 3px solid var(--success);
+    }
+
+    .keepsake-card.locked {
+      opacity: 0.65;
+    }
+
+    .next-rewards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .next-reward-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .next-reward-line strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .btn-rewards {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      padding: 6px 12px;
+      font-size: 0.8125rem;
+      font-weight: 700;
+    }
+
+    .btn-rewards:hover:not(:disabled) {
+      background: var(--accent);
+      color: var(--surface);
+    }
+
+    .reward-group-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .lookback-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .lookback-box {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .lookback-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .lookback-value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lookback-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .unlock-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .unlock-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--success-soft);
+      color: var(--success);
+      font-size: 0.875rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+    }
+
+    .sefer-spine {
+      width: 22px;
+      border-radius: 3px 3px 1px 1px;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 2px;
+      transition: transform 0.15s ease;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      animation: bookPop 0.3s ease;
+    }
+
+    .sefer-spine:hover {
+      transform: translateY(-4px);
+    }
+
+    .sefer-band {
+      width: 100%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    .sefer-label {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-size: 0.5625rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.92);
+      letter-spacing: 0.03em;
+      user-select: none;
+    }
+
+    .sefer-offline-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #FDE68A;
+    }
+
+    .empty-shelf-msg {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      padding: 18px 8px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .milestone-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .milestone-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .milestone-progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .milestone-progress-fill {
+      height: 100%;
+      background: var(--success);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .milestone-tiers {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tier-pill {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tier-pill.completed {
+      background: var(--success-soft);
+      border-color: transparent;
+      color: var(--success);
+    }
+
+    .tier-pill.current {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .sefer-inspector {
+      font-size: 0.8125rem;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Weekly Breakdown */
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .breakdown-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8125rem;
+    }
+
+    .breakdown-label {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .breakdown-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .breakdown-fill {
+      height: 100%;
+      background: var(--accent-navy);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .breakdown-count {
+      text-align: right;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Recent Sessions */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      font-size: 0.8125rem;
+    }
+
+    .history-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .history-title {
+      font-weight: 600;
+    }
+
+    .history-date {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .history-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      font-size: 0.9375rem;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-muted {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    /* Toggle Switch */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .setting-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .setting-name {
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+
+    .setting-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--border);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #FFFFFF;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes bookPop {
+      from { opacity: 0; transform: scaleY(0.7); }
+      to { opacity: 1; transform: scaleY(1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Hasmada Timer</div>
+          <div class="brand-subtitle">B'retzifus Torah Focus</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="theme-toggle-btn" title="Toggle Day/Night Mode" aria-label="Toggle Day or Night Mode">
+          <svg id="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <svg id="theme-icon-sun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="settings-open-btn" title="Settings" aria-label="Open Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Storage Fallback Notice -->
+    <div id="storage-banner" class="banner banner-warning hidden" role="status">
+      <span>Local storage is restricted in this browser. Your session data is active in memory only and won't persist across reloads.</span>
+    </div>
+
+    <!-- Contextual Feedback Banner (Reset / Completion) -->
+    <div id="feedback-banner" class="banner hidden" role="status">
+      <span id="feedback-banner-text"></span>
+      <button type="button" class="banner-close" id="feedback-banner-close" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <!-- Timer Card -->
+    <section class="card timer-card" aria-label="Focus Timer">
+      <div class="status-row">
+        <span class="pill" id="timer-state-pill">Ready</span>
+        <span class="pill" id="wakelock-pill">Wake Lock: Standby</span>
+      </div>
+
+      <div class="timer-ring-wrap">
+        <svg class="timer-svg" viewBox="0 0 220 220" aria-hidden="true">
+          <circle class="timer-track" cx="110" cy="110" r="98"></circle>
+          <circle class="timer-progress" id="timer-ring-progress" cx="110" cy="110" r="98" stroke-dasharray="615.75" stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="timer-center">
+          <div class="timer-display" id="timer-display">15:00</div>
+          <div class="timer-sub" id="timer-sub">15m + 5 bonus = 20 pts</div>
+        </div>
+      </div>
+
+      <div class="presets-grid" id="presets-grid">
+        <button type="button" class="preset-btn" data-minutes="5">5m</button>
+        <button type="button" class="preset-btn" data-minutes="10">10m</button>
+        <button type="button" class="preset-btn selected" data-minutes="15">15m</button>
+        <button type="button" class="preset-btn" data-minutes="30">30m</button>
+      </div>
+
+      <div class="custom-row">
+        <div class="custom-input-wrap">
+          <input type="number" id="custom-minutes-input" class="input" min="1" max="180" step="1" placeholder="Custom (1–180)" aria-label="Custom minutes" />
+          <span class="custom-unit">min</span>
+        </div>
+        <button type="button" class="btn btn-secondary" id="apply-custom-btn">Set</button>
+      </div>
+      <div id="custom-error" class="input-error hidden"></div>
+
+      <div class="action-row" id="idle-actions">
+        <button type="button" class="btn btn-primary" id="start-timer-btn">Start B'retzifus Session</button>
+      </div>
+
+      <div class="action-row hidden" id="running-actions">
+        <button type="button" class="btn btn-danger-outline" id="cancel-timer-btn">End Session Early (0 pts)</button>
+      </div>
+
+      <div class="strict-note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+        </svg>
+        <span>Switching tabs or apps immediately resets the timer with zero partial credit.</span>
+      </div>
+    </section>
+
+    <!-- Offline / Shabbos Log Button -->
+    <button type="button" class="btn btn-secondary" id="offline-log-open-btn" style="width: 100%; border-color: var(--accent-navy); color: var(--accent-navy); background: var(--accent-navy-soft);">
+      + Log Offline / Shabbos Session
+    </button>
+
+    <!-- Stats Summary -->
+    <section class="stats-grid" aria-label="Learning Statistics">
+      <div class="stat-box stat-time">
+        <div class="stat-value" id="stat-total-time">0m</div>
+        <div class="stat-label">B'retzifus Time</div>
+        <div class="stat-sub" id="stat-total-mins">0 uninterrupted mins</div>
+        <div class="stat-sub" id="stat-rank-badge" style="font-weight: 600; color: var(--success);">Starter</div>
+      </div>
+      <div class="stat-box stat-streak">
+        <div class="stat-value" id="stat-streak">0</div>
+        <div class="stat-label">Day Streak</div>
+        <div class="stat-sub" id="stat-best-streak">Best: 0d</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="stat-sefarim">0</div>
+        <div class="stat-label">Sefarim Earned</div>
+        <div class="stat-sub">1 sefer per block</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="stat-points">0</div>
+        <div class="stat-label">Total Points</div>
+        <div class="stat-sub">1/m + block bonus</div>
+      </div>
+    </section>
+
+    <!-- Virtual Bookshelf -->
+    <section class="card" aria-label="Virtual Bookshelf">
+      <div class="section-header" style="margin-bottom: 10px;">
+        <h2 class="section-title">Virtual Bookshelf</h2>
+        <span class="section-meta" id="shelf-count-meta">0 Sefarim</span>
+      </div>
+
+      <div class="shelf-controls">
+        <select id="shelf-finish-select" class="finish-select" aria-label="Bookshelf finish">
+          <option value="birch">Finish: Warm Birch</option>
+        </select>
+        <button type="button" class="btn btn-rewards" id="keepsakes-open-btn">Ranks &amp; Rewards</button>
+      </div>
+
+      <div class="milestone-wrap" id="milestone-bar">
+        <div class="milestone-bar">
+          <span id="milestone-text">Next milestone: 10 sefarim</span>
+          <span id="milestone-progress">0 / 10</span>
+        </div>
+        <div class="milestone-progress-track">
+          <div class="milestone-progress-fill" id="milestone-progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="milestone-tiers" id="milestone-tiers" aria-label="Upcoming milestone tiers"></div>
+        <div class="next-rewards-list" id="next-rewards-list" aria-label="Next rewards">
+          <div class="next-reward-line"><span>Next rank</span><strong id="next-rank-line">Shakedan — 1h to go</strong></div>
+          <div class="next-reward-line"><span>Next milestone</span><strong id="next-milestone-line">10 sefarim — 10 to go</strong></div>
+          <div class="next-reward-line"><span>Next shelf finish</span><strong id="next-finish-line">Beis Midrash Oak — 100 pts to go</strong></div>
+        </div>
+      </div>
+
+      <div class="bookshelf-container" id="bookshelf-container" style="margin-top: 14px;"></div>
+
+      <div id="sefer-inspector" class="sefer-inspector hidden" style="margin-top: 12px;">
+        <span id="sefer-inspector-text"></span>
+        <button type="button" class="banner-close" id="sefer-inspector-close" aria-label="Close inspector">&times;</button>
+      </div>
+    </section>
+
+    <!-- Categorical Breakdown (Week / 30 Days) -->
+    <section class="card" aria-label="Session Breakdown">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="breakdown-title">This Week's Blocks</h2>
+          <span class="section-meta" id="week-range-meta">Sun – Shabbos</span>
+        </div>
+        <div class="seg-toggle" role="tablist" aria-label="Breakdown range">
+          <button type="button" class="seg-btn active" id="range-week-btn" data-range="week">Week</button>
+          <button type="button" class="seg-btn" id="range-month-btn" data-range="month">30 Days</button>
+        </div>
+      </div>
+      <div class="breakdown-list" id="weekly-breakdown-list"></div>
+      <div class="lookback-grid" aria-label="Longer lookback totals">
+        <div class="lookback-box">
+          <span class="lookback-label">Last 6 Months</span>
+          <span class="lookback-value" id="lookback-6m-time">0m</span>
+          <span class="lookback-sub" id="lookback-6m-blocks">0 blocks</span>
+        </div>
+        <div class="lookback-box">
+          <span class="lookback-label">Last 12 Months</span>
+          <span class="lookback-value" id="lookback-12m-time">0m</span>
+          <span class="lookback-sub" id="lookback-12m-blocks">0 blocks</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Sessions -->
+    <section class="card" aria-label="Recent Sessions">
+      <div class="section-header">
+        <h2 class="section-title">Recent Sessions</h2>
+        <span class="section-meta" id="history-count-meta">0 logged</span>
+      </div>
+      <div class="history-list" id="history-list"></div>
+    </section>
+  </div>
+
+  <!-- DND Reminder Modal -->
+  <div class="modal-backdrop hidden" id="dnd-modal" role="dialog" aria-modal="true" aria-labelledby="dnd-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="dnd-modal-title">Prepare for B'retzifus</h3>
+        <button type="button" class="banner-close" id="dnd-cancel-x" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Turn on <strong>Do Not Disturb</strong> before starting your <strong id="dnd-duration-label">15-minute</strong> block so calls and texts don't break your focus.</p>
+        <p class="modal-muted" style="background: var(--surface-elevated); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);"><strong>Quick tip:</strong> Swipe down from the top-right (iOS Control Center) or top of your screen (Android Quick Settings) and tap <strong>Focus / Do Not Disturb</strong>.</p>
+        <p class="modal-muted">Leaving this screen or switching apps will immediately reset the timer with zero partial credit.</p>
+        <label class="checkbox-row">
+          <input type="checkbox" id="dnd-dont-show-checkbox" />
+          <span>Don't show this reminder again</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="dnd-cancel-btn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="dnd-confirm-start-btn" style="width: auto;">I've Enabled DND — Begin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offline / Shabbos Log Modal -->
+  <div class="modal-backdrop hidden" id="offline-modal" role="dialog" aria-modal="true" aria-labelledby="offline-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="offline-modal-title">Log Offline / Shabbos Session</h3>
+        <button type="button" class="banner-close" id="offline-cancel-x" aria-label="Close">&times;</button>
+      </div>
+      <form id="offline-form" class="modal-body" novalidate>
+        <p class="modal-muted">Record uninterrupted Torah learning completed on Shabbos, Yom Tov, or away from your screen (up to 7 days back).</p>
+        <div class="field">
+          <label class="field-label" for="offline-date-input">Date</label>
+          <input type="date" id="offline-date-input" class="input" required />
+        </div>
+        <div class="field">
+          <label class="field-label" for="offline-duration-input">Uninterrupted Duration (minutes)</label>
+          <div class="presets-grid" style="margin-bottom: 6px;">
+            <button type="button" class="preset-btn offline-preset" data-minutes="5">5m</button>
+            <button type="button" class="preset-btn offline-preset" data-minutes="10">10m</button>
+            <button type="button" class="preset-btn offline-preset" data-minutes="15">15m</button>
+            <button type="button" class="preset-btn offline-preset" data-minutes="30">30m</button>
+          </div>
+          <input type="number" id="offline-duration-input" class="input" min="1" max="180" step="1" value="30" required />
+        </div>
+        <div id="offline-error" class="input-error hidden" style="margin-top: 0;"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="offline-cancel-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary" style="width: auto;">Save Session</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="settings-modal-title">Preferences</h3>
+        <button type="button" class="banner-close" id="settings-close-x" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">Deep Navy Night Mode</span>
+            <span class="setting-desc">Subdued midnight tones for late-night learning</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setting-night-mode" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row" style="flex-direction: column; align-items: stretch; gap: 10px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+            <div class="setting-info">
+              <span class="setting-name">Soft Completion Chime</span>
+              <span class="setting-desc">Play a gentle 432Hz bell tone at 00:00</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button type="button" class="btn btn-secondary" id="test-chime-btn" style="padding: 5px 10px; font-size: 0.75rem;">Test</button>
+              <label class="switch">
+                <input type="checkbox" id="setting-soft-chime" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <span class="setting-desc">Chime Volume</span>
+            <div class="seg-toggle" id="chime-volume-toggle" role="group" aria-label="Chime volume">
+              <button type="button" class="seg-btn" data-vol="low">Low</button>
+              <button type="button" class="seg-btn" data-vol="medium">Medium</button>
+              <button type="button" class="seg-btn active" data-vol="high">High</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">Do Not Disturb Reminder</span>
+            <span class="setting-desc">Prompt to silence device before starting</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setting-dnd-reminder" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">Allow Screen Auto-Lock</span>
+            <span class="setting-desc">Keep timer running if phone screen dims or locks (bypasses strict tab-switch reset)</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setting-allow-screen-off" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row" style="padding-top: 14px;">
+          <div class="setting-info">
+            <span class="setting-name">Reset All Local Data</span>
+            <span class="setting-desc">Clear all sessions, points, and sefarim</span>
+          </div>
+          <button type="button" class="btn btn-secondary" id="reset-data-prompt-btn" style="color: var(--danger); border-color: var(--danger); padding: 6px 12px; font-size: 0.8125rem;">Reset</button>
+        </div>
+
+        <div id="reset-confirm-box" class="hidden" style="background: var(--danger-soft); padding: 12px; border-radius: 12px;">
+          <p style="font-size: 0.8125rem; color: var(--danger); margin-bottom: 10px;">Are you sure? This permanently deletes your local bookshelf and streak history.</p>
+          <div style="display: flex; gap: 8px; justify-content: flex-end;">
+            <button type="button" class="btn btn-secondary" id="reset-cancel-btn" style="padding: 6px 12px; font-size: 0.8125rem;">Cancel</button>
+            <button type="button" class="btn btn-danger-outline" id="reset-confirm-btn" style="width: auto; padding: 6px 12px; font-size: 0.8125rem;">Confirm Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ranks & Rewards Modal -->
+  <div class="modal-backdrop hidden" id="keepsakes-modal" role="dialog" aria-modal="true" aria-labelledby="keepsakes-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="keepsakes-modal-title">Ranks &amp; Rewards</h3>
+        <button type="button" class="banner-close" id="keepsakes-close-x" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="keepsakes-list" style="max-height: 380px; overflow-y: auto;"></div>
+    </div>
+  </div>
+
+  <!-- Completion Unlocks Modal -->
+  <div class="modal-backdrop hidden" id="unlocks-modal" role="dialog" aria-modal="true" aria-labelledby="unlocks-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="unlocks-modal-title">Session Complete</h3>
+        <button type="button" class="banner-close" id="unlocks-close-x" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="unlocks-summary-text"></p>
+        <div class="unlock-list" id="unlocks-items-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="unlocks-ok-btn" style="width: auto;">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'hasmada_timer_v1_state';
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 98; // ~615.75
+      const SPINE_COLORS = [
+        '#7C4D2B', '#5A6B53', '#3D5A80', '#6D4C41',
+        '#8C6D46', '#4A5568', '#7B3E48', '#3B6978'
+      ];
+
+      // --- State & Storage ---
+      let storageAvailable = true;
+      let state = {
+        preferences: {
+          theme: 'day',
+          softChimeEnabled: false,
+          showDndReminder: true,
+          allowScreenOff: false,
+          shelfFinish: 'birch',
+          chimeVolume: 'high'
+        },
+        sessions: []
+      };
+
+      // Runtime timer state
+      let selectedMinutes = 15;
+      let breakdownRange = 'week'; // 'week' | 'month'
+      let timerStatus = 'IDLE'; // 'IDLE' | 'RUNNING'
+      let targetEndTime = null;
+      let totalDurationMs = 15 * 60 * 1000;
+      let tickIntervalId = null;
+      let wakeLockSentinel = null;
+      let audioCtx = null;
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state.preferences = Object.assign({}, state.preferences, parsed.preferences || {});
+              state.sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+            }
+          }
+        } catch (err) {
+          storageAvailable = false;
+        }
+      }
+
+      function saveState() {
+        if (!storageAvailable) return;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          storageAvailable = false;
+          document.getElementById('storage-banner').classList.remove('hidden');
+        }
+      }
+
+      // --- Date & Math Helpers ---
+      function getLocalDateStr(dateObj) {
+        const d = dateObj || new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function parseLocalDate(dateStr) {
+        const parts = dateStr.split('-').map(Number);
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function addDaysToDateStr(dateStr, deltaDays) {
+        const d = parseLocalDate(dateStr);
+        d.setDate(d.getDate() + deltaDays);
+        return getLocalDateStr(d);
+      }
+
+      function calculatePoints(minutes) {
+        let bonus = 0;
+        if (minutes >= 30) {
+          bonus = 15;
+        } else if (minutes >= 15) {
+          bonus = 5;
+        }
+        return {
+          base: minutes,
+          bonus: bonus,
+          total: minutes + bonus
+        };
+      }
+
+      function generateId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID();
+        }
+        return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+      }
+
+      function formatMMSS(totalSeconds) {
+        const clamped = Math.max(0, Math.ceil(totalSeconds));
+        const mins = Math.floor(clamped / 60);
+        const secs = clamped % 60;
+        return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+      }
+
+      // --- Stats Calculation ---
+      function computeStats() {
+        const sessions = state.sessions;
+        let totalPoints = 0;
+        let totalMinutes = 0;
+        const activeDatesSet = new Set();
+
+        for (let i = 0; i < sessions.length; i++) {
+          const s = sessions[i];
+          totalPoints += Number(s.pointsEarned) || 0;
+          totalMinutes += Number(s.durationMinutes) || 0;
+          if (s.date) activeDatesSet.add(s.date);
+        }
+
+        // Streaks
+        const todayStr = getLocalDateStr(new Date());
+        const yesterdayStr = addDaysToDateStr(todayStr, -1);
+
+        let currentStreakDays = 0;
+        let cursor = null;
+        if (activeDatesSet.has(todayStr)) {
+          cursor = todayStr;
+        } else if (activeDatesSet.has(yesterdayStr)) {
+          cursor = yesterdayStr;
+        }
+        while (cursor && activeDatesSet.has(cursor)) {
+          currentStreakDays++;
+          cursor = addDaysToDateStr(cursor, -1);
+        }
+
+        // Longest streak across all sorted unique dates
+        const sortedDates = Array.from(activeDatesSet).sort();
+        let longestStreakDays = 0;
+        let run = 0;
+        for (let i = 0; i < sortedDates.length; i++) {
+          if (i === 0) {
+            run = 1;
+          } else {
+            const expectedNext = addDaysToDateStr(sortedDates[i - 1], 1);
+            run = (sortedDates[i] === expectedNext) ? run + 1 : 1;
+          }
+          if (run > longestStreakDays) longestStreakDays = run;
+        }
+
+        // Weekly categorical breakdown (Sunday -> Shabbos of current week)
+        const now = new Date();
+        const dayOfWeek = now.getDay(); // 0 = Sunday
+        const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
+        const weekEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (6 - dayOfWeek));
+        const weekStartStr = getLocalDateStr(weekStart);
+        const weekEndStr = getLocalDateStr(weekEnd);
+
+        const monthStartStr = addDaysToDateStr(todayStr, -29);
+        const weeklyBuckets = { '5m': 0, '10m': 0, '15m': 0, '30m': 0, 'custom': 0 };
+        const monthlyBuckets = { '5m': 0, '10m': 0, '15m': 0, '30m': 0, 'custom': 0 };
+
+        function bucketKey(m) {
+          if (m === 5) return '5m';
+          if (m === 10) return '10m';
+          if (m === 15) return '15m';
+          if (m === 30) return '30m';
+          return 'custom';
+        }
+
+        for (let i = 0; i < sessions.length; i++) {
+          const s = sessions[i];
+          const key = bucketKey(s.durationMinutes);
+          if (s.date >= weekStartStr && s.date <= weekEndStr) {
+            weeklyBuckets[key]++;
+          }
+          if (s.date >= monthStartStr && s.date <= todayStr) {
+            monthlyBuckets[key]++;
+          }
+        }
+
+        const d6m = new Date(now.getFullYear(), now.getMonth() - 6, now.getDate());
+        const d12m = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+        const sixMonthsStartStr = getLocalDateStr(d6m);
+        const twelveMonthsStartStr = getLocalDateStr(d12m);
+        let sixMonthMinutes = 0;
+        let sixMonthBlocks = 0;
+        let twelveMonthMinutes = 0;
+        let twelveMonthBlocks = 0;
+
+        for (let i = 0; i < sessions.length; i++) {
+          const s = sessions[i];
+          if (s.date >= sixMonthsStartStr && s.date <= todayStr) {
+            sixMonthMinutes += Number(s.durationMinutes) || 0;
+            sixMonthBlocks++;
+          }
+          if (s.date >= twelveMonthsStartStr && s.date <= todayStr) {
+            twelveMonthMinutes += Number(s.durationMinutes) || 0;
+            twelveMonthBlocks++;
+          }
+        }
+
+        return {
+          totalPoints: totalPoints,
+          totalMinutes: totalMinutes,
+          totalSefarim: sessions.length,
+          currentStreakDays: currentStreakDays,
+          longestStreakDays: longestStreakDays,
+          weeklyBuckets: weeklyBuckets,
+          monthlyBuckets: monthlyBuckets,
+          weekStartStr: weekStartStr,
+          weekEndStr: weekEndStr,
+          monthStartStr: monthStartStr,
+          todayStr: todayStr,
+          sixMonthMinutes: sixMonthMinutes,
+          sixMonthBlocks: sixMonthBlocks,
+          twelveMonthMinutes: twelveMonthMinutes,
+          twelveMonthBlocks: twelveMonthBlocks
+        };
+      }
+
+      // --- Theme ---
+      function applyTheme() {
+        const isNight = state.preferences.theme === 'night';
+        document.documentElement.setAttribute('data-theme', isNight ? 'night' : 'day');
+        document.getElementById('meta-theme-color').setAttribute('content', isNight ? '#0F172A' : '#FDFBF7');
+        document.getElementById('theme-icon-moon').classList.toggle('hidden', isNight);
+        document.getElementById('theme-icon-sun').classList.toggle('hidden', !isNight);
+        document.getElementById('setting-night-mode').checked = isNight;
+      }
+
+      // --- Wake Lock ---
+      async function requestWakeLock() {
+        const pill = document.getElementById('wakelock-pill');
+        if (!('wakeLock' in navigator)) {
+          pill.textContent = 'Wake Lock: Unsupported (Time-synced)';
+          pill.classList.remove('wakelock-on');
+          return;
+        }
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          pill.textContent = 'Screen Awake';
+          pill.classList.add('wakelock-on');
+          wakeLockSentinel.addEventListener('release', function () {
+            if (timerStatus === 'RUNNING') {
+              pill.textContent = 'Wake Lock: Released by OS';
+              pill.classList.remove('wakelock-on');
+            }
+          });
+        } catch (err) {
+          pill.textContent = 'Wake Lock: Fallback Mode';
+          pill.classList.remove('wakelock-on');
+        }
+      }
+
+      async function releaseWakeLock() {
+        const pill = document.getElementById('wakelock-pill');
+        pill.textContent = 'Wake Lock: Standby';
+        pill.classList.remove('wakelock-on');
+        if (wakeLockSentinel) {
+          try {
+            await wakeLockSentinel.release();
+          } catch (err) {
+            // Ignore release errors
+          }
+          wakeLockSentinel = null;
+        }
+      }
+
+      // --- Audio & Haptics ---
+      function playSoftChime() {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const volKey = state.preferences.chimeVolume || 'high';
+          const volMap = {
+            low: { main: 0.20, overtone: 0.05 },
+            medium: { main: 0.48, overtone: 0.16 },
+            high: { main: 0.85, overtone: 0.32 }
+          };
+          const levels = volMap[volKey] || volMap.high;
+
+          const now = audioCtx.currentTime;
+          const compressor = audioCtx.createDynamicsCompressor();
+          compressor.connect(audioCtx.destination);
+
+          [0, 0.5].forEach(function (offset, idx) {
+            const baseFreq = idx === 0 ? 432 : 540;
+            const oscMain = audioCtx.createOscillator();
+            const oscOvertone = audioCtx.createOscillator();
+            const gainMain = audioCtx.createGain();
+            const gainOvertone = audioCtx.createGain();
+
+            oscMain.type = 'sine';
+            oscMain.frequency.setValueAtTime(baseFreq, now + offset);
+
+            oscOvertone.type = 'triangle';
+            oscOvertone.frequency.setValueAtTime(baseFreq * 2, now + offset);
+
+            gainMain.gain.setValueAtTime(0.0001, now + offset);
+            gainMain.gain.exponentialRampToValueAtTime(levels.main, now + offset + 0.03);
+            gainMain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 1.8);
+
+            gainOvertone.gain.setValueAtTime(0.0001, now + offset);
+            gainOvertone.gain.exponentialRampToValueAtTime(levels.overtone, now + offset + 0.02);
+            gainOvertone.gain.exponentialRampToValueAtTime(0.0001, now + offset + 1.1);
+
+            oscMain.connect(gainMain);
+            oscOvertone.connect(gainOvertone);
+            gainMain.connect(compressor);
+            gainOvertone.connect(compressor);
+
+            oscMain.start(now + offset);
+            oscOvertone.start(now + offset);
+            oscMain.stop(now + offset + 1.85);
+            oscOvertone.stop(now + offset + 1.15);
+          });
+        } catch (err) {
+          // Graceful fallback if audio is blocked
+        }
+      }
+
+      function triggerVibration() {
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate([250, 120, 250, 120, 350]);
+          }
+        } catch (err) {
+          // Ignore vibration errors
+        }
+      }
+
+      // --- Feedback Banner ---
+      function showFeedbackBanner(text, type) {
+        const banner = document.getElementById('feedback-banner');
+        const textEl = document.getElementById('feedback-banner-text');
+        banner.className = 'banner';
+        if (type === 'reset') banner.classList.add('banner-reset');
+        else if (type === 'success') banner.classList.add('banner-success');
+        else banner.classList.add('banner-warning');
+        textEl.textContent = text;
+        banner.classList.remove('hidden');
+      }
+
+      function hideFeedbackBanner() {
+        document.getElementById('feedback-banner').classList.add('hidden');
+      }
+
+      // --- Timer Engine ---
+      function updateTimerVisuals(remainingMs) {
+        const display = document.getElementById('timer-display');
+        const ring = document.getElementById('timer-ring-progress');
+        const secsLeft = remainingMs / 1000;
+        display.textContent = formatMMSS(secsLeft);
+
+        const ratio = totalDurationMs > 0 ? Math.max(0, Math.min(1, remainingMs / totalDurationMs)) : 1;
+        ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
+      }
+
+      function updateIdlePreview() {
+        const pts = calculatePoints(selectedMinutes);
+        totalDurationMs = selectedMinutes * 60 * 1000;
+        document.getElementById('timer-display').textContent = formatMMSS(selectedMinutes * 60);
+        document.getElementById('timer-ring-progress').style.strokeDashoffset = '0';
+
+        const bonusText = pts.bonus > 0 ? ' + ' + pts.bonus + ' bonus' : '';
+        document.getElementById('timer-sub').textContent =
+          selectedMinutes + 'm' + bonusText + ' = ' + pts.total + ' pts';
+
+        const presetBtns = document.querySelectorAll('#presets-grid .preset-btn');
+        presetBtns.forEach(function (btn) {
+          const m = Number(btn.getAttribute('data-minutes'));
+          btn.classList.toggle('selected', m === selectedMinutes);
+        });
+      }
+
+      function setControlsLocked(locked) {
+        document.querySelectorAll('#presets-grid .preset-btn').forEach(function (btn) {
+          btn.disabled = locked;
+        });
+        document.getElementById('custom-minutes-input').disabled = locked;
+        document.getElementById('apply-custom-btn').disabled = locked;
+        document.getElementById('idle-actions').classList.toggle('hidden', locked);
+        document.getElementById('running-actions').classList.toggle('hidden', !locked);
+
+        const pill = document.getElementById('timer-state-pill');
+        if (locked) {
+          pill.textContent = 'Learning B\'retzifus';
+          pill.classList.add('active');
+        } else {
+          pill.textContent = 'Ready';
+          pill.classList.remove('active');
+        }
+      }
+
+      function startTimer() {
+        if (timerStatus === 'RUNNING') return;
+        hideFeedbackBanner();
+        if (tickIntervalId) {
+          clearInterval(tickIntervalId);
+          tickIntervalId = null;
+        }
+
+        // Prime audio context on user gesture if needed
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass && !audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (err) {
+          // Ignore
+        }
+
+        timerStatus = 'RUNNING';
+        totalDurationMs = selectedMinutes * 60 * 1000;
+        targetEndTime = Date.now() + totalDurationMs;
+
+        setControlsLocked(true);
+        requestWakeLock();
+        updateTimerVisuals(totalDurationMs);
+
+        tickIntervalId = setInterval(function () {
+          if (timerStatus !== 'RUNNING') return;
+          const remaining = targetEndTime - Date.now();
+          if (remaining <= 0) {
+            completeSession();
+          } else {
+            updateTimerVisuals(remaining);
+          }
+        }, 250);
+      }
+
+      function abortTimer(reasonMessage) {
+        if (timerStatus !== 'RUNNING') return;
+        if (tickIntervalId) {
+          clearInterval(tickIntervalId);
+          tickIntervalId = null;
+        }
+        timerStatus = 'IDLE';
+        targetEndTime = null;
+        setControlsLocked(false);
+        releaseWakeLock();
+        updateIdlePreview();
+        if (reasonMessage) {
+          showFeedbackBanner(reasonMessage, 'reset');
+        }
+      }
+
+      function completeSession() {
+        if (tickIntervalId) {
+          clearInterval(tickIntervalId);
+          tickIntervalId = null;
+        }
+        timerStatus = 'IDLE';
+        targetEndTime = null;
+        setControlsLocked(false);
+        releaseWakeLock();
+
+        const pts = calculatePoints(selectedMinutes);
+        const now = new Date();
+        const record = {
+          id: generateId(),
+          date: getLocalDateStr(now),
+          completedAt: now.toISOString(),
+          durationMinutes: selectedMinutes,
+          pointsEarned: pts.total,
+          source: 'live_timer'
+        };
+
+        const prevStats = computeStats();
+        state.sessions.push(record);
+        saveState();
+        const newStats = computeStats();
+        const unlocks = detectUnlocks(prevStats, newStats);
+        renderAll();
+        updateIdlePreview();
+
+        triggerVibration();
+        if (state.preferences.softChimeEnabled) {
+          playSoftChime();
+        }
+
+        const baseMsg = '+' + pts.total + ' pts earned and a new sefer added to your shelf.';
+        if (unlocks.length > 0) {
+          showFeedbackBanner(baseMsg + ' ' + unlocks.join(' • '), 'success');
+          showUnlocksModal(baseMsg, unlocks);
+        } else {
+          showFeedbackBanner(baseMsg, 'success');
+        }
+      }
+
+      // Strict B'retzifus visibilitychange enforcement
+      document.addEventListener('visibilitychange', function () {
+        if (timerStatus !== 'RUNNING') return;
+        if (document.visibilityState === 'hidden') {
+          if (!state.preferences.allowScreenOff) {
+            abortTimer("Session reset: b'retzifus requires uninterrupted focus.");
+          }
+        } else if (document.visibilityState === 'visible') {
+          const remaining = targetEndTime - Date.now();
+          if (remaining <= 0) {
+            completeSession();
+          } else {
+            updateTimerVisuals(remaining);
+            requestWakeLock();
+          }
+        }
+      });
+
+      // --- Rendering ---
+      function formatTotalTime(mins) {
+        if (mins < 60) return mins + 'm';
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return m > 0 ? (h + 'h ' + m + 'm') : (h + 'h');
+      }
+
+      const RANK_LADDER = [
+        { name: 'Starter', minMinutes: 0, label: '0–59m' },
+        { name: 'Shakedan', minMinutes: 60, label: '1h+' },
+        { name: 'Masmid', minMinutes: 300, label: '5h+' },
+        { name: 'Masmid Gadol', minMinutes: 900, label: '15h+' },
+        { name: "Ba'al Hasmada", minMinutes: 2400, label: '40h+' },
+        { name: "Ba'al Hasmada II", minMinutes: 6000, label: '100h+' },
+        { name: "Ba'al Hasmada III", minMinutes: 15000, label: '250h+' }
+      ];
+
+      function getRankForMinutes(mins) {
+        let current = RANK_LADDER[0];
+        for (let i = 0; i < RANK_LADDER.length; i++) {
+          if (mins >= RANK_LADDER[i].minMinutes) current = RANK_LADDER[i];
+        }
+        return current;
+      }
+
+      function getNextRankForMinutes(mins) {
+        for (let i = 0; i < RANK_LADDER.length; i++) {
+          if (mins < RANK_LADDER[i].minMinutes) return RANK_LADDER[i];
+        }
+        return null;
+      }
+
+      function getMasmidRank(mins) {
+        const r = getRankForMinutes(mins);
+        if (r.minMinutes === 0) return 'Starter (Next: 1h)';
+        return r.name + ' (' + r.label + ')';
+      }
+
+      const SHELF_FINISHES = [
+        { id: 'birch', name: 'Warm Birch', minPoints: 0 },
+        { id: 'oak', name: 'Beis Midrash Oak', minPoints: 100 },
+        { id: 'walnut', name: 'Walnut & Brass', minPoints: 500 },
+        { id: 'stone', name: 'Yerushalmi Stone', minPoints: 1500 }
+      ];
+
+      function getNextMilestone(totalSefarim) {
+        const base = [10, 25, 50, 75, 100];
+        const found = base.find(function (m) { return totalSefarim < m; });
+        if (found) return found;
+        return Math.ceil((totalSefarim + 1) / 50) * 50;
+      }
+
+      function detectUnlocks(prevStats, newStats) {
+        const unlocks = [];
+        const prevRank = getRankForMinutes(prevStats.totalMinutes);
+        const newRank = getRankForMinutes(newStats.totalMinutes);
+        if (newRank.minMinutes > prevRank.minMinutes) {
+          unlocks.push('Rank up! You are now a ' + newRank.name + ' (' + newRank.label + ')');
+        }
+
+        const nextMsAfterPrev = getNextMilestone(prevStats.totalSefarim);
+        if (newStats.totalSefarim >= nextMsAfterPrev) {
+          unlocks.push('Milestone reached: ' + nextMsAfterPrev + ' sefarim');
+        }
+
+        if (prevStats.totalSefarim < 25 && newStats.totalSefarim >= 25) {
+          unlocks.push('Your sefarim now earn gold-foil bands (25+)');
+        }
+
+        SHELF_FINISHES.forEach(function (fin) {
+          if (fin.minPoints > 0 && prevStats.totalPoints < fin.minPoints && newStats.totalPoints >= fin.minPoints) {
+            unlocks.push('New shelf finish unlocked: ' + fin.name);
+          }
+        });
+
+        return unlocks;
+      }
+
+      function showUnlocksModal(summaryText, unlocks) {
+        document.getElementById('unlocks-summary-text').textContent = summaryText;
+        const list = document.getElementById('unlocks-items-list');
+        list.innerHTML = '';
+        unlocks.forEach(function (u) {
+          const div = document.createElement('div');
+          div.className = 'unlock-item';
+          div.textContent = u;
+          list.appendChild(div);
+        });
+        document.getElementById('unlocks-modal').classList.remove('hidden');
+      }
+
+      function renderShelfFinishes(totalPoints) {
+        const sel = document.getElementById('shelf-finish-select');
+        const current = state.preferences.shelfFinish || 'birch';
+        sel.innerHTML = '';
+        let validSelected = 'birch';
+
+        SHELF_FINISHES.forEach(function (fin) {
+          const opt = document.createElement('option');
+          const unlocked = totalPoints >= fin.minPoints;
+          opt.value = fin.id;
+          opt.disabled = !unlocked;
+          opt.textContent = unlocked
+            ? ('Finish: ' + fin.name)
+            : (fin.name + ' (' + fin.minPoints + ' pts)');
+          if (fin.id === current && unlocked) validSelected = fin.id;
+          sel.appendChild(opt);
+        });
+
+        sel.value = validSelected;
+        if (validSelected !== current) {
+          state.preferences.shelfFinish = validSelected;
+          saveState();
+        }
+        document.getElementById('bookshelf-container').setAttribute('data-finish', validSelected);
+      }
+
+      function renderKeepsakes(totalSefarim, totalMinutes, totalPoints) {
+        const list = document.getElementById('keepsakes-list');
+        list.innerHTML = '';
+
+        function addGroupHeader(title) {
+          const h = document.createElement('div');
+          h.className = 'reward-group-title';
+          h.textContent = title;
+          list.appendChild(h);
+        }
+
+        function addRewardRow(label, unlocked, reqText) {
+          const div = document.createElement('div');
+          div.className = 'keepsake-card ' + (unlocked ? 'unlocked' : 'locked');
+          div.innerHTML =
+            '<span>' + label + '</span>' +
+            '<strong>' + (unlocked ? 'Earned ✓' : ('Locked • ' + reqText)) + '</strong>';
+          list.appendChild(div);
+        }
+
+        addGroupHeader('Ranks');
+        RANK_LADDER.forEach(function (r) {
+          const unlocked = totalMinutes >= r.minMinutes;
+          const rem = Math.max(0, r.minMinutes - totalMinutes);
+          addRewardRow(
+            r.name + ' (' + r.label + ')',
+            unlocked,
+            formatTotalTime(rem) + ' left'
+          );
+        });
+
+        addGroupHeader('Milestones / Keepsakes');
+        const msTiers = [
+          { count: 10, title: '10 Sefarim — First Shelf Complete' },
+          { count: 25, title: '25 Sefarim — Steady Habit (Gold-Foil Spines)' },
+          { count: 50, title: '50 Sefarim — Half-Century' },
+          { count: 75, title: '75 Sefarim — Three-Quarter Mark' },
+          { count: 100, title: '100 Sefarim — Century Library' }
+        ];
+        const nextMs = getNextMilestone(totalSefarim);
+        if (nextMs > 100) {
+          msTiers.push({ count: nextMs, title: nextMs + ' Sefarim — Ongoing Library' });
+        }
+        msTiers.forEach(function (m) {
+          const unlocked = totalSefarim >= m.count;
+          addRewardRow(m.title, unlocked, (m.count - totalSefarim) + ' to go');
+        });
+
+        addGroupHeader('Shelf Finishes');
+        SHELF_FINISHES.forEach(function (fin) {
+          const unlocked = totalPoints >= fin.minPoints;
+          addRewardRow(
+            fin.name + ' (' + fin.minPoints + ' pts)',
+            unlocked,
+            (fin.minPoints - totalPoints) + ' pts left'
+          );
+        });
+      }
+
+      function renderAll() {
+        const stats = computeStats();
+
+        document.getElementById('stat-total-time').textContent = formatTotalTime(stats.totalMinutes);
+        document.getElementById('stat-total-mins').textContent = stats.totalMinutes.toLocaleString() + ' uninterrupted mins';
+        document.getElementById('stat-rank-badge').textContent = getMasmidRank(stats.totalMinutes);
+        document.getElementById('stat-points').textContent = stats.totalPoints.toLocaleString();
+        document.getElementById('stat-streak').textContent = stats.currentStreakDays;
+        document.getElementById('stat-best-streak').textContent = 'Best: ' + stats.longestStreakDays + 'd';
+        document.getElementById('stat-sefarim').textContent = stats.totalSefarim;
+
+        renderShelfFinishes(stats.totalPoints);
+        renderBookshelf(stats.totalSefarim);
+        renderNextRewards(stats);
+        renderKeepsakes(stats.totalSefarim, stats.totalMinutes, stats.totalPoints);
+        renderWeeklyBreakdown(stats);
+        renderLookbacks(stats);
+        renderHistory();
+      }
+
+      function renderNextRewards(stats) {
+        const nextRank = getNextRankForMinutes(stats.totalMinutes);
+        document.getElementById('next-rank-line').textContent = nextRank
+          ? (nextRank.name + ' — ' + formatTotalTime(nextRank.minMinutes - stats.totalMinutes) + ' to go')
+          : '✓ Complete';
+
+        const nextMs = getNextMilestone(stats.totalSefarim);
+        document.getElementById('next-milestone-line').textContent =
+          nextMs + ' sefarim — ' + (nextMs - stats.totalSefarim) + ' to go';
+
+        const nextFin = SHELF_FINISHES.find(function (f) { return stats.totalPoints < f.minPoints; });
+        document.getElementById('next-finish-line').textContent = nextFin
+          ? (nextFin.name + ' — ' + (nextFin.minPoints - stats.totalPoints) + ' pts to go')
+          : '✓ Complete';
+      }
+
+      function renderLookbacks(stats) {
+        document.getElementById('lookback-6m-time').textContent = formatTotalTime(stats.sixMonthMinutes);
+        document.getElementById('lookback-6m-blocks').textContent =
+          stats.sixMonthBlocks + (stats.sixMonthBlocks === 1 ? ' block' : ' blocks');
+        document.getElementById('lookback-12m-time').textContent = formatTotalTime(stats.twelveMonthMinutes);
+        document.getElementById('lookback-12m-blocks').textContent =
+          stats.twelveMonthBlocks + (stats.twelveMonthBlocks === 1 ? ' block' : ' blocks');
+      }
+
+      function renderBookshelf(totalSefarim) {
+        document.getElementById('shelf-count-meta').textContent =
+          totalSefarim + (totalSefarim === 1 ? ' Sefer' : ' Sefarim');
+
+        // Milestone calculation (10, 25, 50, 75, 100, then +50)
+        const tiers = [10, 25, 50, 75, 100];
+        let nextMilestone = tiers.find(function (m) { return totalSefarim < m; });
+        if (!nextMilestone) {
+          nextMilestone = Math.ceil((totalSefarim + 1) / 50) * 50;
+        }
+        while (tiers[tiers.length - 1] < nextMilestone + 50) {
+          tiers.push(tiers[tiers.length - 1] + 50);
+        }
+
+        const prevMilestone = tiers.slice().reverse().find(function (m) { return m <= totalSefarim; }) || 0;
+        const span = Math.max(1, nextMilestone - prevMilestone);
+        const pct = Math.min(100, Math.round(((totalSefarim - prevMilestone) / span) * 100));
+
+        document.getElementById('milestone-text').textContent =
+          'Next milestone: ' + nextMilestone + ' sefarim';
+        document.getElementById('milestone-progress').textContent =
+          totalSefarim + ' / ' + nextMilestone;
+        document.getElementById('milestone-progress-fill').style.width = pct + '%';
+
+        const tiersEl = document.getElementById('milestone-tiers');
+        tiersEl.innerHTML = '';
+        tiers.slice(0, 6).forEach(function (tier) {
+          const pill = document.createElement('span');
+          pill.className = 'tier-pill';
+          if (totalSefarim >= tier) {
+            pill.classList.add('completed');
+            pill.textContent = '✓ ' + tier;
+          } else if (tier === nextMilestone) {
+            pill.classList.add('current');
+            pill.textContent = 'Next: ' + tier;
+          } else {
+            pill.textContent = String(tier);
+          }
+          tiersEl.appendChild(pill);
+        });
+
+        const container = document.getElementById('bookshelf-container');
+        container.innerHTML = '';
+
+        const sortedSessions = state.sessions.slice().sort(function (a, b) {
+          return (a.date + a.completedAt).localeCompare(b.date + b.completedAt);
+        });
+
+        if (sortedSessions.length === 0) {
+          const shelfRow = document.createElement('div');
+          shelfRow.className = 'shelf-row';
+          shelfRow.innerHTML =
+            '<div class="shelf-books"><div class="empty-shelf-msg">Complete a live session or log an offline block to place your first sefer.</div></div>' +
+            '<div class="shelf-plank"></div>';
+          container.appendChild(shelfRow);
+          return;
+        }
+
+        const BOOKS_PER_SHELF = 10;
+        for (let i = 0; i < sortedSessions.length; i += BOOKS_PER_SHELF) {
+          const chunk = sortedSessions.slice(i, i + BOOKS_PER_SHELF);
+          const shelfRow = document.createElement('div');
+          shelfRow.className = 'shelf-row';
+
+          const booksWrap = document.createElement('div');
+          booksWrap.className = 'shelf-books';
+
+          chunk.forEach(function (session, idx) {
+            const spine = document.createElement('button');
+            spine.type = 'button';
+            spine.className = 'sefer-spine' + ((i + idx) >= 24 ? ' tier-gold' : '');
+            const colorIdx = (i + idx) % SPINE_COLORS.length;
+            spine.style.backgroundColor = SPINE_COLORS[colorIdx];
+
+            // Vary height subtly by duration
+            const heightPx = Math.min(72, Math.max(46, 44 + Math.round(session.durationMinutes * 0.55)));
+            spine.style.height = heightPx + 'px';
+            spine.title = session.durationMinutes + 'm on ' + session.date;
+
+            const topBand = document.createElement('span');
+            topBand.className = 'sefer-band';
+            const label = document.createElement('span');
+            label.className = 'sefer-label';
+            label.textContent = session.durationMinutes + 'm';
+
+            spine.appendChild(topBand);
+            spine.appendChild(label);
+
+            if (session.source === 'offline_log') {
+              const dot = document.createElement('span');
+              dot.className = 'sefer-offline-dot';
+              dot.title = 'Offline / Shabbos Log';
+              spine.appendChild(dot);
+            } else {
+              const botBand = document.createElement('span');
+              botBand.className = 'sefer-band';
+              spine.appendChild(botBand);
+            }
+
+            spine.addEventListener('click', function () {
+              const inspector = document.getElementById('sefer-inspector');
+              const srcLabel = session.source === 'offline_log' ? 'Offline / Shabbos' : 'Live B\'retzifus';
+              document.getElementById('sefer-inspector-text').textContent =
+                session.date + ' • ' + session.durationMinutes + ' min (' + session.pointsEarned + ' pts) — ' + srcLabel;
+              inspector.classList.remove('hidden');
+            });
+
+            booksWrap.appendChild(spine);
+          });
+
+          const plank = document.createElement('div');
+          plank.className = 'shelf-plank';
+
+          shelfRow.appendChild(booksWrap);
+          shelfRow.appendChild(plank);
+          container.appendChild(shelfRow);
+        }
+        container.scrollTop = container.scrollHeight;
+      }
+
+      function renderWeeklyBreakdown(stats) {
+        const isMonth = breakdownRange === 'month';
+        document.getElementById('breakdown-title').textContent =
+          isMonth ? 'Past 30 Days' : "This Week's Blocks";
+        document.getElementById('week-range-meta').textContent =
+          isMonth ? (stats.monthStartStr + ' to ' + stats.todayStr) : (stats.weekStartStr + ' to ' + stats.weekEndStr);
+
+        const buckets = isMonth ? stats.monthlyBuckets : stats.weeklyBuckets;
+        const list = document.getElementById('weekly-breakdown-list');
+        list.innerHTML = '';
+
+        const keys = ['5m', '10m', '15m', '30m', 'custom'];
+        const maxCount = Math.max(1, ...keys.map(function (k) { return buckets[k]; }));
+
+        keys.forEach(function (key) {
+          const count = buckets[key];
+          const pct = Math.round((count / maxCount) * 100);
+
+          const row = document.createElement('div');
+          row.className = 'breakdown-row';
+          row.innerHTML =
+            '<span class="breakdown-label">' + (key === 'custom' ? 'Custom' : key) + '</span>' +
+            '<div class="breakdown-track"><div class="breakdown-fill" style="width: ' + (count > 0 ? Math.max(8, pct) : 0) + '%"></div></div>' +
+            '<span class="breakdown-count">' + count + (count === 1 ? ' blk' : ' blks') + '</span>';
+          list.appendChild(row);
+        });
+      }
+
+      function renderHistory() {
+        const list = document.getElementById('history-list');
+        list.innerHTML = '';
+        document.getElementById('history-count-meta').textContent = state.sessions.length + ' logged';
+
+        if (state.sessions.length === 0) {
+          list.innerHTML = '<div class="empty-shelf-msg" style="padding: 12px 0;">No sessions recorded yet.</div>';
+          return;
+        }
+
+        const recent = state.sessions.slice().sort(function (a, b) {
+          return (b.date + b.completedAt).localeCompare(a.date + a.completedAt);
+        }).slice(0, 15);
+
+        recent.forEach(function (s) {
+          const item = document.createElement('div');
+          item.className = 'history-item';
+          const sourceText = s.source === 'offline_log' ? 'Offline / Shabbos' : 'Live Timer';
+          item.innerHTML =
+            '<div class="history-left">' +
+              '<span class="history-title">' + s.durationMinutes + ' min (' + sourceText + ')</span>' +
+              '<span class="history-date">' + s.date + '</span>' +
+            '</div>' +
+            '<span class="history-badge">+' + s.pointsEarned + ' pts</span>';
+          list.appendChild(item);
+        });
+      }
+
+      // --- Event Listeners ---
+      // Presets
+      document.querySelectorAll('#presets-grid .preset-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (timerStatus === 'RUNNING') return;
+          selectedMinutes = Number(btn.getAttribute('data-minutes'));
+          document.getElementById('custom-minutes-input').value = '';
+          document.getElementById('custom-error').classList.add('hidden');
+          updateIdlePreview();
+        });
+      });
+
+      // Custom minutes validation
+      function applyCustomMinutes() {
+        if (timerStatus === 'RUNNING') return;
+        const inputEl = document.getElementById('custom-minutes-input');
+        const errEl = document.getElementById('custom-error');
+        const raw = inputEl.value.trim();
+
+        if (!/^\d+$/.test(raw)) {
+          errEl.textContent = 'Enter a whole number between 1 and 180.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const val = Number(raw);
+        if (val < 1 || val > 180) {
+          errEl.textContent = 'Duration must be between 1 and 180 minutes.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        errEl.classList.add('hidden');
+        selectedMinutes = val;
+        updateIdlePreview();
+      }
+
+      document.getElementById('apply-custom-btn').addEventListener('click', applyCustomMinutes);
+      document.getElementById('custom-minutes-input').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyCustomMinutes();
+        }
+      });
+
+      // Start & Cancel
+      document.getElementById('start-timer-btn').addEventListener('click', function () {
+        if (state.preferences.showDndReminder) {
+          document.getElementById('dnd-duration-label').textContent = selectedMinutes + '-minute';
+          document.getElementById('dnd-dont-show-checkbox').checked = false;
+          document.getElementById('dnd-modal').classList.remove('hidden');
+        } else {
+          startTimer();
+        }
+      });
+
+      document.getElementById('cancel-timer-btn').addEventListener('click', function () {
+        abortTimer('Session ended early. Zero partial credit awarded.');
+      });
+
+      document.getElementById('feedback-banner-close').addEventListener('click', hideFeedbackBanner);
+      document.getElementById('sefer-inspector-close').addEventListener('click', function () {
+        document.getElementById('sefer-inspector').classList.add('hidden');
+      });
+
+      // DND Modal
+      function closeDndModal() {
+        document.getElementById('dnd-modal').classList.add('hidden');
+      }
+      document.getElementById('dnd-cancel-x').addEventListener('click', closeDndModal);
+      document.getElementById('dnd-cancel-btn').addEventListener('click', closeDndModal);
+      document.getElementById('dnd-confirm-start-btn').addEventListener('click', function () {
+        const dontShow = document.getElementById('dnd-dont-show-checkbox').checked;
+        if (dontShow) {
+          state.preferences.showDndReminder = false;
+          document.getElementById('setting-dnd-reminder').checked = false;
+          saveState();
+        }
+        closeDndModal();
+        startTimer();
+      });
+
+      // Offline / Shabbos Log Modal
+      function openOfflineModal() {
+        const todayStr = getLocalDateStr(new Date());
+        const minStr = addDaysToDateStr(todayStr, -7);
+        const dateInput = document.getElementById('offline-date-input');
+        dateInput.min = minStr;
+        dateInput.max = todayStr;
+        dateInput.value = todayStr;
+        document.getElementById('offline-duration-input').value = '30';
+        document.getElementById('offline-error').classList.add('hidden');
+        document.getElementById('offline-modal').classList.remove('hidden');
+      }
+
+      function closeOfflineModal() {
+        document.getElementById('offline-modal').classList.add('hidden');
+      }
+
+      document.getElementById('offline-log-open-btn').addEventListener('click', openOfflineModal);
+      document.getElementById('offline-cancel-x').addEventListener('click', closeOfflineModal);
+      document.getElementById('offline-cancel-btn').addEventListener('click', closeOfflineModal);
+
+      document.querySelectorAll('.offline-preset').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.getElementById('offline-duration-input').value = btn.getAttribute('data-minutes');
+        });
+      });
+
+      document.getElementById('offline-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const errEl = document.getElementById('offline-error');
+        const dateVal = document.getElementById('offline-date-input').value;
+        const durRaw = document.getElementById('offline-duration-input').value.trim();
+
+        const todayStr = getLocalDateStr(new Date());
+        const minStr = addDaysToDateStr(todayStr, -7);
+
+        if (!dateVal || dateVal < minStr || dateVal > todayStr) {
+          errEl.textContent = 'Select a date within the past 7 days (' + minStr + ' to ' + todayStr + ').';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!/^\d+$/.test(durRaw) || Number(durRaw) < 1 || Number(durRaw) > 180) {
+          errEl.textContent = 'Enter a whole number of minutes between 1 and 180.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const minutes = Number(durRaw);
+        const pts = calculatePoints(minutes);
+
+        const prevStats = computeStats();
+        state.sessions.push({
+          id: generateId(),
+          date: dateVal,
+          completedAt: new Date().toISOString(),
+          durationMinutes: minutes,
+          pointsEarned: pts.total,
+          source: 'offline_log'
+        });
+
+        saveState();
+        const newStats = computeStats();
+        const unlocks = detectUnlocks(prevStats, newStats);
+        renderAll();
+        closeOfflineModal();
+
+        const offlineMsg = 'Logged ' + minutes + 'm offline session for ' + dateVal + ' (+' + pts.total + ' pts).';
+        if (unlocks.length > 0) {
+          showFeedbackBanner(offlineMsg + ' ' + unlocks.join(' • '), 'success');
+          showUnlocksModal(offlineMsg, unlocks);
+        } else {
+          showFeedbackBanner(offlineMsg, 'success');
+        }
+      });
+
+      // Theme Toggle & Settings Modal
+      document.getElementById('theme-toggle-btn').addEventListener('click', function () {
+        state.preferences.theme = state.preferences.theme === 'night' ? 'day' : 'night';
+        saveState();
+        applyTheme();
+      });
+
+      document.getElementById('settings-open-btn').addEventListener('click', function () {
+        document.getElementById('setting-night-mode').checked = state.preferences.theme === 'night';
+        document.getElementById('setting-soft-chime').checked = !!state.preferences.softChimeEnabled;
+        document.getElementById('setting-dnd-reminder').checked = !!state.preferences.showDndReminder;
+        document.getElementById('setting-allow-screen-off').checked = !!state.preferences.allowScreenOff;
+        syncChimeVolumeUI();
+        document.getElementById('reset-confirm-box').classList.add('hidden');
+        document.getElementById('settings-modal').classList.remove('hidden');
+      });
+
+      document.getElementById('settings-close-x').addEventListener('click', function () {
+        document.getElementById('settings-modal').classList.add('hidden');
+      });
+
+      document.getElementById('setting-night-mode').addEventListener('change', function (e) {
+        state.preferences.theme = e.target.checked ? 'night' : 'day';
+        saveState();
+        applyTheme();
+      });
+
+      document.getElementById('setting-soft-chime').addEventListener('change', function (e) {
+        state.preferences.softChimeEnabled = e.target.checked;
+        saveState();
+      });
+
+      document.getElementById('setting-dnd-reminder').addEventListener('change', function (e) {
+        state.preferences.showDndReminder = e.target.checked;
+        saveState();
+      });
+
+      document.getElementById('setting-allow-screen-off').addEventListener('change', function (e) {
+        state.preferences.allowScreenOff = e.target.checked;
+        saveState();
+      });
+
+      document.getElementById('range-week-btn').addEventListener('click', function () {
+        breakdownRange = 'week';
+        document.getElementById('range-week-btn').classList.add('active');
+        document.getElementById('range-month-btn').classList.remove('active');
+        renderAll();
+      });
+
+      document.getElementById('range-month-btn').addEventListener('click', function () {
+        breakdownRange = 'month';
+        document.getElementById('range-month-btn').classList.add('active');
+        document.getElementById('range-week-btn').classList.remove('active');
+        renderAll();
+      });
+
+      document.getElementById('shelf-finish-select').addEventListener('change', function (e) {
+        state.preferences.shelfFinish = e.target.value;
+        saveState();
+        document.getElementById('bookshelf-container').setAttribute('data-finish', e.target.value);
+      });
+
+      document.getElementById('keepsakes-open-btn').addEventListener('click', function () {
+        document.getElementById('keepsakes-modal').classList.remove('hidden');
+      });
+
+      document.getElementById('keepsakes-close-x').addEventListener('click', function () {
+        document.getElementById('keepsakes-modal').classList.add('hidden');
+      });
+
+      function closeUnlocksModal() {
+        document.getElementById('unlocks-modal').classList.add('hidden');
+      }
+      document.getElementById('unlocks-close-x').addEventListener('click', closeUnlocksModal);
+      document.getElementById('unlocks-ok-btn').addEventListener('click', closeUnlocksModal);
+
+      function syncChimeVolumeUI() {
+        const cur = state.preferences.chimeVolume || 'high';
+        document.querySelectorAll('#chime-volume-toggle .seg-btn').forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-vol') === cur);
+        });
+      }
+
+      document.querySelectorAll('#chime-volume-toggle .seg-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.preferences.chimeVolume = btn.getAttribute('data-vol');
+          saveState();
+          syncChimeVolumeUI();
+          playSoftChime();
+        });
+      });
+
+      document.getElementById('test-chime-btn').addEventListener('click', function () {
+        playSoftChime();
+      });
+
+      document.getElementById('reset-data-prompt-btn').addEventListener('click', function () {
+        document.getElementById('reset-confirm-box').classList.remove('hidden');
+      });
+
+      document.getElementById('reset-cancel-btn').addEventListener('click', function () {
+        document.getElementById('reset-confirm-box').classList.add('hidden');
+      });
+
+      document.getElementById('reset-confirm-btn').addEventListener('click', function () {
+        state.sessions = [];
+        saveState();
+        renderAll();
+        document.getElementById('reset-confirm-box').classList.add('hidden');
+        document.getElementById('settings-modal').classList.add('hidden');
+        showFeedbackBanner('All local session data has been cleared.', 'warning');
+      });
+
+      // --- Init ---
+      loadState();
+      if (!storageAvailable) {
+        document.getElementById('storage-banner').classList.remove('hidden');
+      }
+      applyTheme();
+      updateIdlePreview();
+      renderAll();
+    })();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () { /* offline support unavailable; app still works online */ });
+      });
+    }
+  </script>
+</body>
+</html>

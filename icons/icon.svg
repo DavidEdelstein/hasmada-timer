@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0F172A"/>
+  <!-- three sefer spines on a shelf -->
+  <g>
+    <rect x="116" y="120" width="76" height="248" rx="10" fill="#8C6742"/>
+    <rect x="116" y="152" width="76" height="10" fill="#C9A45C"/>
+    <rect x="116" y="326" width="76" height="10" fill="#C9A45C"/>
+    <rect x="208" y="104" width="84" height="264" rx="10" fill="#2E5E4E"/>
+    <rect x="208" y="138" width="84" height="10" fill="#C9A45C"/>
+    <rect x="208" y="334" width="84" height="10" fill="#C9A45C"/>
+    <rect x="308" y="128" width="72" height="240" rx="10" fill="#2B4162"/>
+    <rect x="308" y="158" width="72" height="10" fill="#C9A45C"/>
+    <rect x="308" y="328" width="72" height="10" fill="#C9A45C"/>
+  </g>
+  <rect x="96" y="368" width="320" height="22" rx="8" fill="#6E4F32"/>
+  <rect x="96" y="390" width="320" height="8" rx="4" fill="#C9A45C"/>
+</svg>
