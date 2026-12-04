@@ -177,6 +177,20 @@
       transform: scale(0.96);
     }
 
+    .app-footer {
+      text-align: center;
+      padding: 8px 16px 4px;
+      color: var(--text-muted);
+      font-size: 0.8125rem;
+      line-height: 1.6;
+    }
+    .app-footer a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .app-footer a:hover { text-decoration: underline; }
+
     /* Banners & Notices */
     .banner {
       padding: 12px 14px;
@@ -1365,6 +1379,11 @@
     </section>
   </div>
 
+  <footer class="app-footer">
+    <div>Prepared by Yitzchak Edelstein</div>
+    <div>Questions or feedback: <a href="mailto:yitzedelstein@gmail.com">yitzedelstein@gmail.com</a></div>
+  </footer>
+
   <!-- DND Reminder Modal -->
   <div class="modal-backdrop hidden" id="dnd-modal" role="dialog" aria-modal="true" aria-labelledby="dnd-modal-title">
     <div class="modal">
@@ -1476,8 +1495,19 @@
 
         <div class="setting-row">
           <div class="setting-info">
+            <span class="setting-name">Notify me when a block finishes</span>
+            <span class="setting-desc">Show lock-screen status while learning and alert on completion</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setting-notifications" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
             <span class="setting-name">Allow Screen Auto-Lock</span>
-            <span class="setting-desc">Keep timer running if phone screen dims or locks (bypasses strict tab-switch reset)</span>
+            <span class="setting-desc">Timer keeps running by wall-clock time if the screen dims or locks (turn off for strict tab-switch reset)</span>
           </div>
           <label class="switch">
             <input type="checkbox" id="setting-allow-screen-off" />
@@ -1548,13 +1578,15 @@
       let state = {
         preferences: {
           theme: 'day',
-          softChimeEnabled: false,
+          softChimeEnabled: true,
+          notificationsEnabled: true,
           showDndReminder: true,
-          allowScreenOff: false,
+          allowScreenOff: true,
           shelfFinish: 'birch',
           chimeVolume: 'high'
         },
-        sessions: []
+        sessions: [],
+        activeSession: null
       };
 
       // Runtime timer state
@@ -1566,6 +1598,9 @@
       let tickIntervalId = null;
       let wakeLockSentinel = null;
       let audioCtx = null;
+      let activeNotificationRef = null;
+      let pendingChimeOnGesture = false;
+      const NOTIF_TAG = 'hasmada-active-block';
 
       function loadState() {
         try {
@@ -1575,6 +1610,7 @@
             if (parsed && typeof parsed === 'object') {
               state.preferences = Object.assign({}, state.preferences, parsed.preferences || {});
               state.sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+              state.activeSession = (parsed.activeSession && typeof parsed.activeSession === 'object') ? parsed.activeSession : null;
             }
           }
         } catch (err) {
@@ -1803,7 +1839,71 @@
         }
       }
 
-      // --- Audio & Haptics ---
+      // --- Audio, Haptics & Notifications ---
+      function scheduleDoubleChime() {
+        const volKey = state.preferences.chimeVolume || 'high';
+        const volMap = {
+          low: { main: 0.20, overtone: 0.05 },
+          medium: { main: 0.48, overtone: 0.16 },
+          high: { main: 0.85, overtone: 0.32 }
+        };
+        const levels = volMap[volKey] || volMap.high;
+
+        const now = audioCtx.currentTime;
+        const compressor = audioCtx.createDynamicsCompressor();
+        compressor.connect(audioCtx.destination);
+
+        // Play the complete two-note cycle twice with ~0.7s pause between cycles (~4.8s total)
+        [0, 2.5].forEach(function (cycleStart) {
+          [0, 0.5].forEach(function (noteOffset, idx) {
+            const t = now + cycleStart + noteOffset;
+            const baseFreq = idx === 0 ? 432 : 540;
+            const oscMain = audioCtx.createOscillator();
+            const oscOvertone = audioCtx.createOscillator();
+            const gainMain = audioCtx.createGain();
+            const gainOvertone = audioCtx.createGain();
+
+            oscMain.type = 'sine';
+            oscMain.frequency.setValueAtTime(baseFreq, t);
+
+            oscOvertone.type = 'triangle';
+            oscOvertone.frequency.setValueAtTime(baseFreq * 2, t);
+
+            gainMain.gain.setValueAtTime(0.0001, t);
+            gainMain.gain.exponentialRampToValueAtTime(levels.main, t + 0.03);
+            gainMain.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+
+            gainOvertone.gain.setValueAtTime(0.0001, t);
+            gainOvertone.gain.exponentialRampToValueAtTime(levels.overtone, t + 0.02);
+            gainOvertone.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+
+            oscMain.connect(gainMain);
+            oscOvertone.connect(gainOvertone);
+            gainMain.connect(compressor);
+            gainOvertone.connect(compressor);
+
+            oscMain.start(t);
+            oscOvertone.start(t);
+            oscMain.stop(t + 1.85);
+            oscOvertone.stop(t + 1.15);
+          });
+        });
+      }
+
+      function armGestureChimeFallback() {
+        if (pendingChimeOnGesture) return;
+        pendingChimeOnGesture = true;
+        function onFirstGesture() {
+          document.removeEventListener('pointerdown', onFirstGesture, true);
+          document.removeEventListener('keydown', onFirstGesture, true);
+          if (!pendingChimeOnGesture) return;
+          pendingChimeOnGesture = false;
+          playSoftChime();
+        }
+        document.addEventListener('pointerdown', onFirstGesture, true);
+        document.addEventListener('keydown', onFirstGesture, true);
+      }
+
       function playSoftChime() {
         try {
           const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -1812,53 +1912,83 @@
             audioCtx = new AudioContextClass();
           }
           if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
+            audioCtx.resume().then(function () {
+              if (audioCtx.state === 'running') {
+                pendingChimeOnGesture = false;
+                scheduleDoubleChime();
+              } else {
+                armGestureChimeFallback();
+              }
+            }).catch(function () {
+              armGestureChimeFallback();
+            });
+            return;
           }
-          const volKey = state.preferences.chimeVolume || 'high';
-          const volMap = {
-            low: { main: 0.20, overtone: 0.05 },
-            medium: { main: 0.48, overtone: 0.16 },
-            high: { main: 0.85, overtone: 0.32 }
-          };
-          const levels = volMap[volKey] || volMap.high;
-
-          const now = audioCtx.currentTime;
-          const compressor = audioCtx.createDynamicsCompressor();
-          compressor.connect(audioCtx.destination);
-
-          [0, 0.5].forEach(function (offset, idx) {
-            const baseFreq = idx === 0 ? 432 : 540;
-            const oscMain = audioCtx.createOscillator();
-            const oscOvertone = audioCtx.createOscillator();
-            const gainMain = audioCtx.createGain();
-            const gainOvertone = audioCtx.createGain();
-
-            oscMain.type = 'sine';
-            oscMain.frequency.setValueAtTime(baseFreq, now + offset);
-
-            oscOvertone.type = 'triangle';
-            oscOvertone.frequency.setValueAtTime(baseFreq * 2, now + offset);
-
-            gainMain.gain.setValueAtTime(0.0001, now + offset);
-            gainMain.gain.exponentialRampToValueAtTime(levels.main, now + offset + 0.03);
-            gainMain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 1.8);
-
-            gainOvertone.gain.setValueAtTime(0.0001, now + offset);
-            gainOvertone.gain.exponentialRampToValueAtTime(levels.overtone, now + offset + 0.02);
-            gainOvertone.gain.exponentialRampToValueAtTime(0.0001, now + offset + 1.1);
-
-            oscMain.connect(gainMain);
-            oscOvertone.connect(gainOvertone);
-            gainMain.connect(compressor);
-            gainOvertone.connect(compressor);
-
-            oscMain.start(now + offset);
-            oscOvertone.start(now + offset);
-            oscMain.stop(now + offset + 1.85);
-            oscOvertone.stop(now + offset + 1.15);
-          });
+          pendingChimeOnGesture = false;
+          scheduleDoubleChime();
         } catch (err) {
-          // Graceful fallback if audio is blocked
+          armGestureChimeFallback();
+        }
+      }
+
+      function showBlockNotification(title, options) {
+        if (!state.preferences.notificationsEnabled) return;
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        try {
+          if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
+            navigator.serviceWorker.getRegistration().then(function (reg) {
+              if (reg && typeof reg.showNotification === 'function') {
+                reg.showNotification(title, options);
+              } else {
+                activeNotificationRef = new Notification(title, options);
+              }
+            }).catch(function () {
+              try {
+                activeNotificationRef = new Notification(title, options);
+              } catch (e) {}
+            });
+          } else {
+            activeNotificationRef = new Notification(title, options);
+          }
+        } catch (err) {
+          // Graceful fallback if Notification constructor is restricted
+        }
+      }
+
+      function dismissActiveNotification() {
+        try {
+          if (activeNotificationRef && typeof activeNotificationRef.close === 'function') {
+            activeNotificationRef.close();
+          }
+          activeNotificationRef = null;
+          if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
+            navigator.serviceWorker.getRegistration().then(function (reg) {
+              if (reg && typeof reg.getNotifications === 'function') {
+                reg.getNotifications({ tag: NOTIF_TAG }).then(function (list) {
+                  list.forEach(function (n) { n.close(); });
+                });
+              }
+            }).catch(function () {});
+          }
+        } catch (err) {}
+      }
+
+      function requestNotifPermissionAndShowStart(endTimeMs) {
+        if (!state.preferences.notificationsEnabled || !('Notification' in window)) return;
+        const endStr = new Date(endTimeMs).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const title = "Learning b'retzifus — until " + endStr;
+        const opts = { tag: NOTIF_TAG, silent: true, renotify: false };
+
+        if (Notification.permission === 'granted') {
+          showBlockNotification(title, opts);
+        } else if (Notification.permission === 'default') {
+          try {
+            Notification.requestPermission().then(function (perm) {
+              if (perm === 'granted' && timerStatus === 'RUNNING') {
+                showBlockNotification(title, opts);
+              }
+            }).catch(function () {});
+          } catch (err) {}
         }
       }
 
@@ -1957,11 +2087,19 @@
         }
 
         timerStatus = 'RUNNING';
+        const startedAt = Date.now();
         totalDurationMs = selectedMinutes * 60 * 1000;
-        targetEndTime = Date.now() + totalDurationMs;
+        targetEndTime = startedAt + totalDurationMs;
+        state.activeSession = {
+          startedAt: startedAt,
+          durationMinutes: selectedMinutes,
+          targetEndTime: targetEndTime
+        };
+        saveState();
 
         setControlsLocked(true);
         requestWakeLock();
+        requestNotifPermissionAndShowStart(targetEndTime);
         updateTimerVisuals(totalDurationMs);
 
         tickIntervalId = setInterval(function () {
@@ -1983,8 +2121,11 @@
         }
         timerStatus = 'IDLE';
         targetEndTime = null;
+        state.activeSession = null;
+        saveState();
         setControlsLocked(false);
         releaseWakeLock();
+        dismissActiveNotification();
         updateIdlePreview();
         if (reasonMessage) {
           showFeedbackBanner(reasonMessage, 'reset');
@@ -1996,18 +2137,22 @@
           clearInterval(tickIntervalId);
           tickIntervalId = null;
         }
+        const completedDuration = (state.activeSession && state.activeSession.durationMinutes)
+          ? Number(state.activeSession.durationMinutes)
+          : selectedMinutes;
         timerStatus = 'IDLE';
         targetEndTime = null;
+        state.activeSession = null;
         setControlsLocked(false);
         releaseWakeLock();
 
-        const pts = calculatePoints(selectedMinutes);
+        const pts = calculatePoints(completedDuration);
         const now = new Date();
         const record = {
           id: generateId(),
           date: getLocalDateStr(now),
           completedAt: now.toISOString(),
-          durationMinutes: selectedMinutes,
+          durationMinutes: completedDuration,
           pointsEarned: pts.total,
           source: 'live_timer'
         };
@@ -2024,6 +2169,15 @@
         if (state.preferences.softChimeEnabled) {
           playSoftChime();
         }
+        showBlockNotification(
+          'Block complete — +' + pts.total + ' pts, new sefer added',
+          {
+            tag: NOTIF_TAG,
+            silent: false,
+            renotify: true,
+            vibrate: [250, 120, 250, 120, 350]
+          }
+        );
 
         const baseMsg = '+' + pts.total + ' pts earned and a new sefer added to your shelf.';
         if (unlocks.length > 0) {
@@ -2616,6 +2770,7 @@
       document.getElementById('settings-open-btn').addEventListener('click', function () {
         document.getElementById('setting-night-mode').checked = state.preferences.theme === 'night';
         document.getElementById('setting-soft-chime').checked = !!state.preferences.softChimeEnabled;
+        document.getElementById('setting-notifications').checked = !!state.preferences.notificationsEnabled;
         document.getElementById('setting-dnd-reminder').checked = !!state.preferences.showDndReminder;
         document.getElementById('setting-allow-screen-off').checked = !!state.preferences.allowScreenOff;
         syncChimeVolumeUI();
@@ -2635,6 +2790,11 @@
 
       document.getElementById('setting-soft-chime').addEventListener('change', function (e) {
         state.preferences.softChimeEnabled = e.target.checked;
+        saveState();
+      });
+
+      document.getElementById('setting-notifications').addEventListener('change', function (e) {
+        state.preferences.notificationsEnabled = e.target.checked;
         saveState();
       });
 
@@ -2724,9 +2884,41 @@
       if (!storageAvailable) {
         document.getElementById('storage-banner').classList.remove('hidden');
       }
+      function restoreActiveSession() {
+        if (!state.activeSession || !state.activeSession.targetEndTime) return;
+        const saved = state.activeSession;
+        const durMins = Number(saved.durationMinutes) || selectedMinutes;
+        selectedMinutes = durMins;
+        totalDurationMs = durMins * 60 * 1000;
+        targetEndTime = Number(saved.targetEndTime);
+
+        const remaining = targetEndTime - Date.now();
+        if (remaining <= 0) {
+          completeSession();
+          return;
+        }
+
+        timerStatus = 'RUNNING';
+        setControlsLocked(true);
+        requestWakeLock();
+        updateTimerVisuals(remaining);
+
+        if (tickIntervalId) clearInterval(tickIntervalId);
+        tickIntervalId = setInterval(function () {
+          if (timerStatus !== 'RUNNING') return;
+          const rem = targetEndTime - Date.now();
+          if (rem <= 0) {
+            completeSession();
+          } else {
+            updateTimerVisuals(rem);
+          }
+        }, 250);
+      }
+
       applyTheme();
       updateIdlePreview();
       renderAll();
+      restoreActiveSession();
     })();
   </script>
 

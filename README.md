@@ -41,3 +41,7 @@ Everything is stored in your browser's local storage on your device (`hasmada_ti
 - `GUIDE.pdf` — a one-page printable quick-start guide.
 
 Day and Night themes, Ashkenazi pronunciation (*Masmid*, *Shabbos*), no social feeds, no leaderboards — by design.
+
+---
+
+*Prepared by Yitzchak Edelstein — questions or feedback: yitzedelstein@gmail.com*
