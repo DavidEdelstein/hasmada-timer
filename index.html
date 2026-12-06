@@ -1003,6 +1003,27 @@
       color: var(--text-muted);
     }
 
+    .history-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .history-delete-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      line-height: 1;
+      padding: 4px 7px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .history-delete-btn:hover {
+      color: var(--danger, #B3261E);
+      background: var(--surface);
+    }
+
     .history-badge {
       font-size: 0.75rem;
       font-weight: 600;
@@ -2582,6 +2603,19 @@
         });
       }
 
+      function deleteSession(index) {
+        if (index < 0 || index >= state.sessions.length) return;
+        const s = state.sessions[index];
+        const ok = window.confirm(
+          'Delete this ' + s.durationMinutes + '-minute session (' + s.date + ')?\n\n' +
+          'Its +' + s.pointsEarned + ' pts and its sefer will be removed, and your totals, ranks, and shelf will be recalculated.'
+        );
+        if (!ok) return;
+        state.sessions.splice(index, 1);
+        saveState();
+        renderAll();
+      }
+
       function renderHistory() {
         const list = document.getElementById('history-list');
         list.innerHTML = '';
@@ -2605,7 +2639,19 @@
               '<span class="history-title">' + s.durationMinutes + ' min (' + sourceText + ')</span>' +
               '<span class="history-date">' + s.date + '</span>' +
             '</div>' +
-            '<span class="history-badge">+' + s.pointsEarned + ' pts</span>';
+            '<div class="history-right">' +
+              '<span class="history-badge">+' + s.pointsEarned + ' pts</span>' +
+            '</div>';
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'history-delete-btn';
+          delBtn.textContent = '\u00D7';
+          delBtn.title = 'Delete this session';
+          delBtn.setAttribute('aria-label', 'Delete this session');
+          delBtn.addEventListener('click', function () {
+            deleteSession(state.sessions.indexOf(s));
+          });
+          item.querySelector('.history-right').appendChild(delBtn);
           list.appendChild(item);
         });
       }
