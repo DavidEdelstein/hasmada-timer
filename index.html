@@ -1533,11 +1533,11 @@
 
         <div class="setting-row">
           <div class="setting-info">
-            <span class="setting-name">Allow Screen Auto-Lock</span>
-            <span class="setting-desc">Timer keeps running by wall-clock time if the screen dims or locks (turn off for strict tab-switch reset)</span>
+            <span class="setting-name">Pocket Mode</span>
+            <span class="setting-desc">Keep a block counting if you lock the phone and put it away. Honor system: the app can't tell a locked phone from switching to another app — with Pocket Mode off, leaving the app resets the block.</span>
           </div>
           <label class="switch">
-            <input type="checkbox" id="setting-allow-screen-off" />
+            <input type="checkbox" id="setting-pocket-mode" />
             <span class="slider"></span>
           </label>
         </div>
@@ -1608,7 +1608,7 @@
           softChimeEnabled: true,
           notificationsEnabled: true,
           showDndReminder: true,
-          allowScreenOff: true,
+          pocketMode: false,
           shelfFinish: 'birch',
           chimeVolume: 'high'
         },
@@ -1624,6 +1624,7 @@
       let totalDurationMs = 15 * 60 * 1000;
       let tickIntervalId = null;
       let wakeLockSentinel = null;
+      let wakeLockRetryCount = 0;
       let audioCtx = null;
       let activeNotificationRef = null;
       let pendingChimeOnGesture = false;
@@ -1844,6 +1845,16 @@
             if (timerStatus === 'RUNNING') {
               pill.textContent = 'Wake Lock: Released by OS';
               pill.classList.remove('wakelock-on');
+              // If the OS released the lock while the learner is still on
+              // this page, try to take it again (bounded retries per block).
+              if (document.visibilityState === 'visible' && wakeLockRetryCount < 3) {
+                wakeLockRetryCount += 1;
+                setTimeout(function () {
+                  if (timerStatus === 'RUNNING' && document.visibilityState === 'visible') {
+                    requestWakeLock();
+                  }
+                }, 1500);
+              }
             }
           });
         } catch (err) {
@@ -2114,6 +2125,7 @@
         }
 
         timerStatus = 'RUNNING';
+        wakeLockRetryCount = 0;
         const startedAt = Date.now();
         totalDurationMs = selectedMinutes * 60 * 1000;
         targetEndTime = startedAt + totalDurationMs;
@@ -2219,7 +2231,7 @@
       document.addEventListener('visibilitychange', function () {
         if (timerStatus !== 'RUNNING') return;
         if (document.visibilityState === 'hidden') {
-          if (!state.preferences.allowScreenOff) {
+          if (!state.preferences.pocketMode) {
             abortTimer("Session reset: b'retzifus requires uninterrupted focus.");
           }
         } else if (document.visibilityState === 'visible') {
@@ -2824,7 +2836,7 @@
         document.getElementById('setting-soft-chime').checked = !!state.preferences.softChimeEnabled;
         document.getElementById('setting-notifications').checked = !!state.preferences.notificationsEnabled;
         document.getElementById('setting-dnd-reminder').checked = !!state.preferences.showDndReminder;
-        document.getElementById('setting-allow-screen-off').checked = !!state.preferences.allowScreenOff;
+        document.getElementById('setting-pocket-mode').checked = !!state.preferences.pocketMode;
         syncChimeVolumeUI();
         document.getElementById('reset-confirm-box').classList.add('hidden');
         document.getElementById('settings-modal').classList.remove('hidden');
@@ -2855,8 +2867,8 @@
         saveState();
       });
 
-      document.getElementById('setting-allow-screen-off').addEventListener('change', function (e) {
-        state.preferences.allowScreenOff = e.target.checked;
+      document.getElementById('setting-pocket-mode').addEventListener('change', function (e) {
+        state.preferences.pocketMode = e.target.checked;
         saveState();
       });
 
@@ -2938,6 +2950,14 @@
       }
       function restoreActiveSession() {
         if (!state.activeSession || !state.activeSession.targetEndTime) return;
+        if (!state.preferences.pocketMode) {
+          // Strict default: a block does not survive the app being closed.
+          // The saved session is voided — not resumed, not completed.
+          state.activeSession = null;
+          saveState();
+          return;
+        }
+        wakeLockRetryCount = 0;
         const saved = state.activeSession;
         const durMins = Number(saved.durationMinutes) || selectedMinutes;
         selectedMinutes = durMins;
