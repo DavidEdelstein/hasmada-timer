@@ -1586,6 +1586,8 @@
             <button type="button" class="btn btn-danger-outline" id="reset-confirm-btn" style="width: auto; padding: 6px 12px; font-size: 0.8125rem;">Confirm Reset</button>
           </div>
         </div>
+
+        <p class="setting-desc" id="app-build-line" style="text-align: center; padding-top: 8px;"></p>
       </div>
     </div>
   </div>
@@ -1623,6 +1625,7 @@
       'use strict';
 
       const STORAGE_KEY = 'hasmada_timer_v1_state';
+      const APP_BUILD = 'v10'; // bump together with CACHE_VERSION in sw.js
       const RING_CIRCUMFERENCE = 2 * Math.PI * 98; // ~615.75
       const SPINE_COLORS = [
         '#7C4D2B', '#5A6B53', '#3D5A80', '#6D4C41',
@@ -3013,7 +3016,7 @@
             } else {
               downloadBackup(backup);
               commitBackup(backup.exportedAt,
-                'Sharing was unavailable, so the backup file was downloaded instead (' + state.sessions.length + ' sefarim).');
+                'Sharing failed (' + (err && err.name ? err.name : 'unknown error') + '), so the backup file was downloaded instead (' + state.sessions.length + ' sefarim).');
             }
           });
         } else {
@@ -3200,6 +3203,7 @@
       });
 
       // --- Init ---
+      document.getElementById('app-build-line').textContent = 'Hasmada Timer · build ' + APP_BUILD;
       loadState();
       if (!storageAvailable) {
         document.getElementById('storage-banner').classList.remove('hidden');
