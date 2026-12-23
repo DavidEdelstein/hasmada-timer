@@ -1080,6 +1080,8 @@
       gap: 12px;
       overflow-y: auto;
       min-height: 0;
+      padding-right: 12px;
+      scrollbar-gutter: stable;
     }
 
     .modal-muted {
@@ -1629,7 +1631,7 @@
       'use strict';
 
       const STORAGE_KEY = 'hasmada_timer_v1_state';
-      const APP_BUILD = 'v12'; // bump together with CACHE_VERSION in sw.js
+      const APP_BUILD = 'v13'; // bump together with CACHE_VERSION in sw.js
       const RING_CIRCUMFERENCE = 2 * Math.PI * 98; // ~615.75
       const SPINE_COLORS = [
         '#7C4D2B', '#5A6B53', '#3D5A80', '#6D4C41',
