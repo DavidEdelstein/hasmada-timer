@@ -1567,7 +1567,7 @@
             <button type="button" class="btn btn-secondary" id="export-backup-btn" style="padding: 6px 12px; font-size: 0.8125rem;">Export backup</button>
             <button type="button" class="btn btn-secondary" id="share-backup-btn" style="padding: 6px 12px; font-size: 0.8125rem;">Share backup</button>
             <button type="button" class="btn btn-secondary" id="import-backup-btn" style="padding: 6px 12px; font-size: 0.8125rem;">Import backup</button>
-            <input type="file" id="import-backup-file" accept=".json,application/json" class="hidden" />
+            <input type="file" id="import-backup-file" accept=".json,.txt,application/json,text/plain" class="hidden" />
           </div>
         </div>
 
@@ -2957,8 +2957,9 @@
         // Dated filename (year-month-day) so the newest backup is obvious
         // at a glance and sorts last by name.
         const filename = 'hasmada-timer-backup-' + getLocalDateStr().replace(/-/g, '') + '.json';
-        const file = new File([JSON.stringify(payload, null, 2)], filename, { type: 'application/json' });
-        return { exportedAt: exportedAt, filename: filename, file: file };
+        const text = JSON.stringify(payload, null, 2);
+        const file = new File([text], filename, { type: 'application/json' });
+        return { exportedAt: exportedAt, filename: filename, text: text, file: file };
       }
 
       function commitBackup(exportedAt, message) {
@@ -2989,8 +2990,21 @@
 
       function shareBackup() {
         const backup = makeBackup();
-        if (navigator.canShare && navigator.canShare({ files: [backup.file] })) {
-          navigator.share({ files: [backup.file], title: 'Hasmada Timer backup' }).then(function () {
+        // Some Android browsers refuse to share .json files by type, so try
+        // the same content under share-friendly labels before giving up.
+        const candidates = [
+          backup.file,
+          new File([backup.text], backup.filename, { type: 'text/plain' }),
+          new File([backup.text], backup.filename.replace(/\.json$/, '.txt'), { type: 'text/plain' })
+        ];
+        let shareFile = null;
+        if (navigator.canShare) {
+          for (let i = 0; i < candidates.length; i++) {
+            if (navigator.canShare({ files: [candidates[i]] })) { shareFile = candidates[i]; break; }
+          }
+        }
+        if (shareFile) {
+          navigator.share({ files: [shareFile], title: 'Hasmada Timer backup' }).then(function () {
             commitBackup(backup.exportedAt,
               'Backup shared (' + state.sessions.length + ' sefarim).');
           }).catch(function (err) {
