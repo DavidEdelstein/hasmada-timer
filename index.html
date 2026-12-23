@@ -1251,6 +1251,13 @@
       <button type="button" class="banner-close" id="feedback-banner-close" aria-label="Dismiss">&times;</button>
     </div>
 
+    <!-- Backup Reminder Banner -->
+    <div id="backup-banner" class="banner banner-warning hidden" role="status">
+      <span id="backup-banner-text" style="flex: 1;">Your shelf lives only on this phone. Save a backup file so a cleared cache can't take it.</span>
+      <button type="button" class="btn btn-secondary" id="backup-banner-btn" style="padding: 4px 10px; font-size: 0.8125rem; white-space: nowrap;">Back up</button>
+      <button type="button" class="banner-close" id="backup-banner-close" aria-label="Dismiss backup reminder">&times;</button>
+    </div>
+
     <!-- Timer Card -->
     <section class="card timer-card" aria-label="Focus Timer">
       <div class="status-row">
@@ -1542,6 +1549,20 @@
           </label>
         </div>
 
+        <div class="setting-row" style="flex-direction: column; align-items: stretch; gap: 10px;">
+          <div class="setting-info">
+            <span class="setting-name">Backup &amp; Restore</span>
+            <span class="setting-desc">Your shelf lives only on this phone — no account, no cloud copy. Export saves one small backup file; Import brings it back on this or a new phone, replacing what's here.</span>
+            <span class="setting-desc" id="backup-status-line">Last backup: never</span>
+            <span class="setting-desc" id="storage-protection-line"></span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-secondary" id="export-backup-btn" style="padding: 6px 12px; font-size: 0.8125rem;">Export backup</button>
+            <button type="button" class="btn btn-secondary" id="import-backup-btn" style="padding: 6px 12px; font-size: 0.8125rem;">Import backup</button>
+            <input type="file" id="import-backup-file" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+
         <div class="setting-row" style="padding-top: 14px;">
           <div class="setting-info">
             <span class="setting-name">Reset All Local Data</span>
@@ -1610,7 +1631,9 @@
           showDndReminder: true,
           pocketMode: false,
           shelfFinish: 'birch',
-          chimeVolume: 'high'
+          chimeVolume: 'high',
+          lastBackupAt: null,
+          backupSnoozedUntil: null
         },
         sessions: [],
         activeSession: null
@@ -2440,6 +2463,7 @@
         renderWeeklyBreakdown(stats);
         renderLookbacks(stats);
         renderHistory();
+        updateBackupUI();
       }
 
       function renderNextRewards(stats) {
@@ -2838,6 +2862,7 @@
         document.getElementById('setting-dnd-reminder').checked = !!state.preferences.showDndReminder;
         document.getElementById('setting-pocket-mode').checked = !!state.preferences.pocketMode;
         syncChimeVolumeUI();
+        updateBackupUI();
         document.getElementById('reset-confirm-box').classList.add('hidden');
         document.getElementById('settings-modal').classList.remove('hidden');
       });
@@ -2870,6 +2895,143 @@
       document.getElementById('setting-pocket-mode').addEventListener('change', function (e) {
         state.preferences.pocketMode = e.target.checked;
         saveState();
+      });
+
+      // --- Backup & Restore ---
+      // The shelf lives only in localStorage on this device. A web app cannot
+      // silently write or overwrite a file on the phone, so backup is a
+      // one-tap manual export, with a gentle reminder when it goes stale.
+      const BACKUP_REMINDER_DAYS = 7;
+      const BACKUP_SNOOZE_DAYS = 3;
+
+      function backupAgeDays() {
+        const last = state.preferences.lastBackupAt;
+        if (!last) return null;
+        const t = Date.parse(last);
+        if (isNaN(t)) return null;
+        return (Date.now() - t) / 86400000;
+      }
+
+      function updateBackupUI() {
+        const statusLine = document.getElementById('backup-status-line');
+        const age = backupAgeDays();
+        if (statusLine) {
+          statusLine.textContent = age === null
+            ? 'Last backup: never'
+            : 'Last backup: ' + getLocalDateStr(new Date(state.preferences.lastBackupAt));
+        }
+        const banner = document.getElementById('backup-banner');
+        if (!banner) return;
+        const snoozedUntil = state.preferences.backupSnoozedUntil
+          ? Date.parse(state.preferences.backupSnoozedUntil) : 0;
+        const due = state.sessions.length > 0 && (age === null || age >= BACKUP_REMINDER_DAYS);
+        const snoozed = !isNaN(snoozedUntil) && Date.now() < snoozedUntil;
+        banner.classList.toggle('hidden', !(due && !snoozed));
+      }
+
+      function exportBackup() {
+        const exportedAt = new Date().toISOString();
+        state.preferences.lastBackupAt = exportedAt;
+        state.preferences.backupSnoozedUntil = null;
+        const payload = {
+          app: 'hasmada-timer',
+          kind: 'backup',
+          version: 1,
+          exportedAt: exportedAt,
+          state: {
+            preferences: state.preferences,
+            sessions: state.sessions
+          }
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'hasmada-timer-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        saveState();
+        updateBackupUI();
+        showFeedbackBanner('Backup file saved (' + state.sessions.length + ' sefarim). Keep it somewhere safe — Drive, an email to yourself, or Downloads.', 'success');
+      }
+
+      function sanitizeImportedSessions(rawSessions) {
+        if (!Array.isArray(rawSessions)) return null;
+        const clean = [];
+        for (let i = 0; i < rawSessions.length; i++) {
+          const s = rawSessions[i];
+          if (!s || typeof s !== 'object') return null;
+          const minutes = Number(s.durationMinutes);
+          if (!isFinite(minutes) || minutes < 1 || minutes > 180) return null;
+          if (typeof s.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.date)) return null;
+          const pts = Number(s.pointsEarned);
+          clean.push({
+            id: (typeof s.id === 'string' && s.id) ? s.id : generateId(),
+            date: s.date,
+            completedAt: (typeof s.completedAt === 'string' && !isNaN(Date.parse(s.completedAt)))
+              ? s.completedAt : (s.date + 'T12:00:00.000Z'),
+            durationMinutes: minutes,
+            pointsEarned: (isFinite(pts) && pts >= 0) ? pts : calculatePoints(minutes).total,
+            source: s.source === 'offline_log' ? 'offline_log' : 'live_timer'
+          });
+        }
+        return clean;
+      }
+
+      function importBackupFile(file) {
+        const reader = new FileReader();
+        reader.onload = function () {
+          let parsed = null;
+          try { parsed = JSON.parse(String(reader.result)); } catch (err) { parsed = null; }
+          const incoming = (parsed && parsed.state && typeof parsed.state === 'object')
+            ? parsed.state : parsed;
+          const sessions = incoming ? sanitizeImportedSessions(incoming.sessions) : null;
+          if (!sessions) {
+            showFeedbackBanner('That file is not a Hasmada Timer backup. Nothing was changed.', 'warning');
+            return;
+          }
+          const exportedNote = (parsed && parsed.exportedAt && !isNaN(Date.parse(parsed.exportedAt)))
+            ? ' from ' + getLocalDateStr(new Date(parsed.exportedAt)) : '';
+          const ok = window.confirm(
+            'Replace your current shelf (' + state.sessions.length + ' sefarim) with this backup' +
+            exportedNote + ' (' + sessions.length + ' sefarim)? This cannot be undone.'
+          );
+          if (!ok) return;
+          if (incoming.preferences && typeof incoming.preferences === 'object') {
+            state.preferences = Object.assign({}, state.preferences, incoming.preferences);
+          }
+          state.sessions = sessions;
+          state.activeSession = null;
+          saveState();
+          applyTheme();
+          renderAll();
+          updateIdlePreview();
+          document.getElementById('settings-modal').classList.add('hidden');
+          showFeedbackBanner('Backup restored — ' + sessions.length + ' sefarim back on the shelf.', 'success');
+        };
+        reader.onerror = function () {
+          showFeedbackBanner('Could not read that file. Nothing was changed.', 'warning');
+        };
+        reader.readAsText(file);
+      }
+
+      document.getElementById('export-backup-btn').addEventListener('click', exportBackup);
+      document.getElementById('backup-banner-btn').addEventListener('click', exportBackup);
+      document.getElementById('backup-banner-close').addEventListener('click', function () {
+        state.preferences.backupSnoozedUntil =
+          new Date(Date.now() + BACKUP_SNOOZE_DAYS * 86400000).toISOString();
+        saveState();
+        updateBackupUI();
+      });
+      document.getElementById('import-backup-btn').addEventListener('click', function () {
+        document.getElementById('import-backup-file').click();
+      });
+      document.getElementById('import-backup-file').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (file) importBackupFile(file);
       });
 
       document.getElementById('range-week-btn').addEventListener('click', function () {
@@ -2947,6 +3109,21 @@
       loadState();
       if (!storageAvailable) {
         document.getElementById('storage-banner').classList.remove('hidden');
+      }
+      // Ask the browser to exempt this app's data from automatic eviction
+      // when storage runs low. This does not protect against manually
+      // clearing site data or uninstalling — backups cover that.
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().then(function () {
+          return navigator.storage.persisted();
+        }).then(function (persisted) {
+          const line = document.getElementById('storage-protection-line');
+          if (line) {
+            line.textContent = persisted
+              ? 'Storage protection: on — the browser will not auto-clear this app\u2019s data to free space.'
+              : 'Storage protection: off — the browser may auto-clear this app\u2019s data if space runs low, so backups matter.';
+          }
+        }).catch(function () { /* status line stays blank */ });
       }
       function restoreActiveSession() {
         if (!state.activeSession || !state.activeSession.targetEndTime) return;

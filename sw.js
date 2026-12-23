@@ -1,6 +1,6 @@
 /* Hasmada Timer service worker — offline support for the single-page app.
    Cache-first for the app shell; bump CACHE_VERSION whenever index.html changes. */
-const CACHE_VERSION = 'hasmada-timer-v5';
+const CACHE_VERSION = 'hasmada-timer-v6';
 const APP_SHELL = [
   './',
   './index.html',
