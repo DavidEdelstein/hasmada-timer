@@ -1258,6 +1258,13 @@
       <button type="button" class="banner-close" id="backup-banner-close" aria-label="Dismiss backup reminder">&times;</button>
     </div>
 
+    <!-- Update Ready Banner -->
+    <div id="update-banner" class="banner banner-success hidden" role="status">
+      <span style="flex: 1;">A new version of Hasmada Timer is ready. Your shelf stays exactly as it is.</span>
+      <button type="button" class="btn btn-secondary" id="update-banner-btn" style="padding: 4px 10px; font-size: 0.8125rem; white-space: nowrap;">Reload</button>
+      <button type="button" class="banner-close" id="update-banner-close" aria-label="Dismiss update notice">&times;</button>
+    </div>
+
     <!-- Timer Card -->
     <section class="card timer-card" aria-label="Focus Timer">
       <div class="status-row">
@@ -2464,6 +2471,7 @@
         renderLookbacks(stats);
         renderHistory();
         updateBackupUI();
+        maybeShowUpdateBanner();
       }
 
       function renderNextRewards(stats) {
@@ -3034,6 +3042,33 @@
         if (file) importBackupFile(file);
       });
 
+      // --- Update Toast ---
+      // The service worker registration (below) dispatches
+      // 'hasmada-update-ready' when a new build has downloaded. The banner
+      // only appears while no block is running, so it never interrupts
+      // learning; dismissing it just defers to the next natural reopen.
+      let updateReady = false;
+      let updateDismissed = false;
+
+      function maybeShowUpdateBanner() {
+        const banner = document.getElementById('update-banner');
+        if (!banner) return;
+        const show = updateReady && !updateDismissed && timerStatus !== 'RUNNING';
+        banner.classList.toggle('hidden', !show);
+      }
+
+      window.addEventListener('hasmada-update-ready', function () {
+        updateReady = true;
+        maybeShowUpdateBanner();
+      });
+      document.getElementById('update-banner-btn').addEventListener('click', function () {
+        window.location.reload();
+      });
+      document.getElementById('update-banner-close').addEventListener('click', function () {
+        updateDismissed = true;
+        maybeShowUpdateBanner();
+      });
+
       document.getElementById('range-week-btn').addEventListener('click', function () {
         breakdownRange = 'week';
         document.getElementById('range-week-btn').classList.add('active');
@@ -3174,7 +3209,32 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function () { /* offline support unavailable; app still works online */ });
+        navigator.serviceWorker.register('sw.js').then(function (reg) {
+          function announceUpdate() {
+            window.dispatchEvent(new CustomEvent('hasmada-update-ready'));
+          }
+          // An update downloaded on a previous visit is already waiting.
+          if (reg.waiting && navigator.serviceWorker.controller) announceUpdate();
+          reg.addEventListener('updatefound', function () {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', function () {
+              // 'installed' with an existing controller means this is an
+              // update to a running app, not the first install.
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                announceUpdate();
+              }
+            });
+          });
+          // Check for a new build on open and whenever the app comes back
+          // to the foreground. No background polling.
+          reg.update().catch(function () { /* offline; check again next open */ });
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') {
+              reg.update().catch(function () { /* offline; check again next return */ });
+            }
+          });
+        }).catch(function () { /* offline support unavailable; app still works online */ });
       });
     }
   </script>
