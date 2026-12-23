@@ -1571,6 +1571,7 @@
             <button type="button" class="btn btn-secondary" id="share-backup-btn" style="padding: 6px 12px; font-size: 0.8125rem;">Share backup</button>
             <button type="button" class="btn btn-secondary" id="import-backup-btn" style="padding: 6px 12px; font-size: 0.8125rem;">Import backup</button>
             <input type="file" id="import-backup-file" accept=".json,.txt,application/json,text/plain" class="hidden" />
+            <p class="setting-desc" id="backup-status-line"></p>
           </div>
         </div>
 
@@ -1628,7 +1629,7 @@
       'use strict';
 
       const STORAGE_KEY = 'hasmada_timer_v1_state';
-      const APP_BUILD = 'v11'; // bump together with CACHE_VERSION in sw.js
+      const APP_BUILD = 'v12'; // bump together with CACHE_VERSION in sw.js
       const RING_CIRCUMFERENCE = 2 * Math.PI * 98; // ~615.75
       const SPINE_COLORS = [
         '#7C4D2B', '#5A6B53', '#3D5A80', '#6D4C41',
@@ -2968,11 +2969,17 @@
         return { exportedAt: exportedAt, filename: filename, text: text, file: file };
       }
 
+      function setBackupStatus(message) {
+        const line = document.getElementById('backup-status-line');
+        if (line) line.textContent = message;
+      }
+
       function commitBackup(exportedAt, message) {
         state.preferences.lastBackupAt = exportedAt;
         state.preferences.backupSnoozedUntil = null;
         saveState();
         updateBackupUI();
+        setBackupStatus(message);
         showFeedbackBanner(message, 'success');
       }
 
@@ -3015,6 +3022,7 @@
               'Backup shared (' + state.sessions.length + ' sefarim).');
           }).catch(function (err) {
             if (err && err.name === 'AbortError') {
+              setBackupStatus('Share cancelled — no backup was saved.');
               showFeedbackBanner('Share cancelled — no backup was saved.', 'warning');
             } else {
               downloadBackup(backup);

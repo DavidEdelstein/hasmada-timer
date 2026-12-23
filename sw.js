@@ -1,6 +1,8 @@
 /* Hasmada Timer service worker — offline support for the single-page app.
-   Cache-first for the app shell; bump CACHE_VERSION whenever index.html changes. */
-const CACHE_VERSION = 'hasmada-timer-v11';
+   Network-first for the page itself (so a new build can never be masked by
+   a stale cached copy), cache-first for icons/manifest, cache fallback
+   offline. Bump CACHE_VERSION whenever index.html changes. */
+const CACHE_VERSION = 'hasmada-timer-v12';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,7 +16,9 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(APP_SHELL))
+      // 'reload' bypasses the HTTP cache so the precache can never capture
+      // a stale copy of the page from before the deploy landed.
+      .then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
       .catch(() => { /* a missing optional asset must not block install */ })
   );
@@ -30,6 +34,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (event.request.mode === 'navigate') {
+    // The page itself: fresh from the network when online (revalidated,
+    // never a stale HTTP-cache copy), cached shell when offline.
+    event.respondWith(
+      fetch(event.request.url, { cache: 'no-cache' }).then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE_VERSION).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+        return response;
+      }).catch(() => caches.match('./index.html', { ignoreSearch: true }))
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
