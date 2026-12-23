@@ -1563,8 +1563,9 @@
             <span class="setting-desc" id="backup-status-line">Last backup: never</span>
             <span class="setting-desc" id="storage-protection-line"></span>
           </div>
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button type="button" class="btn btn-secondary" id="export-backup-btn" style="padding: 6px 12px; font-size: 0.8125rem;">Export backup</button>
+            <button type="button" class="btn btn-secondary" id="share-backup-btn" style="padding: 6px 12px; font-size: 0.8125rem;">Share backup</button>
             <button type="button" class="btn btn-secondary" id="import-backup-btn" style="padding: 6px 12px; font-size: 0.8125rem;">Import backup</button>
             <input type="file" id="import-backup-file" accept=".json,application/json" class="hidden" />
           </div>
@@ -2937,32 +2938,75 @@
         banner.classList.toggle('hidden', !(due && !snoozed));
       }
 
-      function exportBackup() {
+      function makeBackup() {
         const exportedAt = new Date().toISOString();
-        state.preferences.lastBackupAt = exportedAt;
-        state.preferences.backupSnoozedUntil = null;
+        const prefs = Object.assign({}, state.preferences, {
+          lastBackupAt: exportedAt,
+          backupSnoozedUntil: null
+        });
         const payload = {
           app: 'hasmada-timer',
           kind: 'backup',
           version: 1,
           exportedAt: exportedAt,
           state: {
-            preferences: state.preferences,
+            preferences: prefs,
             sessions: state.sessions
           }
         };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
+        // Dated filename (year-month-day) so the newest backup is obvious
+        // at a glance and sorts last by name.
+        const filename = 'hasmada-timer-backup-' + getLocalDateStr().replace(/-/g, '') + '.json';
+        const file = new File([JSON.stringify(payload, null, 2)], filename, { type: 'application/json' });
+        return { exportedAt: exportedAt, filename: filename, file: file };
+      }
+
+      function commitBackup(exportedAt, message) {
+        state.preferences.lastBackupAt = exportedAt;
+        state.preferences.backupSnoozedUntil = null;
+        saveState();
+        updateBackupUI();
+        showFeedbackBanner(message, 'success');
+      }
+
+      function downloadBackup(backup) {
+        const url = URL.createObjectURL(backup.file);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'hasmada-timer-backup.json';
+        a.download = backup.filename;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        saveState();
-        updateBackupUI();
-        showFeedbackBanner('Backup file saved (' + state.sessions.length + ' sefarim). Keep it somewhere safe — Drive, an email to yourself, or Downloads.', 'success');
+      }
+
+      function exportBackup() {
+        const backup = makeBackup();
+        downloadBackup(backup);
+        commitBackup(backup.exportedAt,
+          'Backup file saved (' + state.sessions.length + ' sefarim). Keep it somewhere safe — Drive, an email to yourself, or Downloads.');
+      }
+
+      function shareBackup() {
+        const backup = makeBackup();
+        if (navigator.canShare && navigator.canShare({ files: [backup.file] })) {
+          navigator.share({ files: [backup.file], title: 'Hasmada Timer backup' }).then(function () {
+            commitBackup(backup.exportedAt,
+              'Backup shared (' + state.sessions.length + ' sefarim).');
+          }).catch(function (err) {
+            if (err && err.name === 'AbortError') {
+              showFeedbackBanner('Share cancelled — no backup was saved.', 'warning');
+            } else {
+              downloadBackup(backup);
+              commitBackup(backup.exportedAt,
+                'Sharing was unavailable, so the backup file was downloaded instead (' + state.sessions.length + ' sefarim).');
+            }
+          });
+        } else {
+          downloadBackup(backup);
+          commitBackup(backup.exportedAt,
+            'Sharing is not available here, so the backup file was downloaded instead (' + state.sessions.length + ' sefarim).');
+        }
       }
 
       function sanitizeImportedSessions(rawSessions) {
@@ -3026,6 +3070,7 @@
       }
 
       document.getElementById('export-backup-btn').addEventListener('click', exportBackup);
+      document.getElementById('share-backup-btn').addEventListener('click', shareBackup);
       document.getElementById('backup-banner-btn').addEventListener('click', exportBackup);
       document.getElementById('backup-banner-close').addEventListener('click', function () {
         state.preferences.backupSnoozedUntil =
