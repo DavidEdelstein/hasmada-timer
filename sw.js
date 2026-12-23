@@ -2,7 +2,7 @@
    Network-first for the page itself (so a new build can never be masked by
    a stale cached copy), cache-first for icons/manifest, cache fallback
    offline. Bump CACHE_VERSION whenever index.html changes. */
-const CACHE_VERSION = 'hasmada-timer-v13';
+const CACHE_VERSION = 'hasmada-timer-v13.1';
 const APP_SHELL = [
   './',
   './index.html',
